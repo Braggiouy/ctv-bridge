@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.15.1](https://github.com/Braggiouy/ctv-bridge/compare/v1.15.0...v1.15.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **tizen:** sign packages with the selected security profile ([0378a24](https://github.com/Braggiouy/ctv-bridge/commit/0378a2428b12512d511541de6f4bb7bfadf8ea64))
+
 ## [1.15.0](https://github.com/Braggiouy/ctv-bridge/compare/v1.14.1...v1.15.0) (2026-11-25)
 
 
