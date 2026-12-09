@@ -199,7 +199,7 @@ export const tizenAdapter: PlatformAdapter = {
       });
 
       const args = ["package", "-t", "wgt"];
-      if (profileName) args.push("-p", profileName);
+      if (profileName) args.push("-s", profileName);
       try {
         await runCli(tizen(), args, { cwd: tempDir });
       } catch (error) {
