@@ -4,8 +4,8 @@ import {
   app,
   BrowserWindow,
   clipboard,
+  ClipboardItem,
   dialog,
-  nativeImage,
   shell,
 } from "electron";
 import type { Platform } from "../../shared/ipc";
@@ -169,7 +169,9 @@ export function registerIpcHandlers() {
   handle("remote:press", async (_e, key) => pressRemoteKey(key));
   handle("remote:screenshot", async () => {
     const png = await captureAppScreen();
-    clipboard.writeImage(nativeImage.createFromBuffer(png));
+    await clipboard.write([
+      new ClipboardItem({ "image/png": new Blob([new Uint8Array(png)]) }),
+    ]);
     const dir = path.join(app.getPath("pictures"), "CTV Bridge");
     await fs.mkdir(dir, { recursive: true });
     const file = path.join(dir, `screenshot-${fileStamp()}.png`);
@@ -200,19 +202,28 @@ export function registerIpcHandlers() {
   }));
   handle("tizen:delete-profile", async (_e, name) => deleteTizenProfile(name));
 
-  handleRaw("dialog:select-directory", async () => {
+  // Electron 42+ opens dialogs in Downloads unless given a folder, so the
+  // pickers start where the last pick was made instead.
+  let lastPickedDir: string | undefined;
+  const pickPath = async (options: Electron.OpenDialogOptions) => {
     const result = await dialog.showOpenDialog({
-      properties: ["openDirectory"],
+      ...options,
+      defaultPath: lastPickedDir,
     });
-    return result.canceled ? null : result.filePaths[0];
-  });
-  handleRaw("dialog:select-file", async (_e, extensions) => {
-    const result = await dialog.showOpenDialog({
+    const picked = result.canceled ? undefined : result.filePaths[0];
+    if (!picked) return null;
+    lastPickedDir = path.dirname(picked);
+    return picked;
+  };
+  handleRaw("dialog:select-directory", async () =>
+    pickPath({ properties: ["openDirectory"] })
+  );
+  handleRaw("dialog:select-file", async (_e, extensions) =>
+    pickPath({
       properties: ["openFile"],
       filters: extensions?.length ? [{ name: "Files", extensions }] : [],
-    });
-    return result.canceled ? null : result.filePaths[0];
-  });
+    })
+  );
 
   handleRaw("shell:open-external", (_e, url) => {
     if (/^https?:\/\//.test(url)) return shell.openExternal(url);
