@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.0.0](https://github.com/Braggiouy/ctv-bridge/compare/v1.15.1...v2.0.0) (2026-12-13)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** CTV Bridge now needs macOS 13 or newer, since Electron 44 and later no longer run on macOS 12.
+
+### Dependencies
+
+* **deps:** move to Electron 45, the current supported line, from the out-of-support Electron 39 ([9d19128](https://github.com/Braggiouy/ctv-bridge/commit/9d191282f2a90aae850bdeeeb95b46b08068aec2))
+  * screenshots still copy to the clipboard, now through `clipboard.write`, since Electron 44 removed `clipboard.writeImage`
+  * the project and SDK file pickers open in the folder of the last pick, instead of always in Downloads
+
 ### [1.15.1](https://github.com/Braggiouy/ctv-bridge/compare/v1.15.0...v1.15.1) (2026-12-09)
 
 
