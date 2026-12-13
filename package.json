@@ -54,7 +54,7 @@
     "autoprefixer": "^10.4.21",
     "baseline-browser-mapping": "^2.10.27",
     "caniuse-lite": "^1.0.30001791",
-    "electron": "^39.0.0",
+    "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "eslint": "^9.32.0",
     "eslint-plugin-react-hooks": "^5.2.0",
