@@ -33,6 +33,10 @@ const EXTENSION_XML_URL =
 const FALLBACK_ZIP_URL =
   "https://download.tizen.org/sdk/extensions/tizen-certificate-extension_2.0.74.zip";
 
+// The extension is tens of MB, so its download gets longer than the index.
+const INDEX_TIMEOUT_MS = 30_000;
+const DOWNLOAD_TIMEOUT_MS = 5 * 60_000;
+
 const CONFIG_KEYS = [
   "SERVICE_ID",
   "loginUrl",
@@ -98,7 +102,9 @@ async function fetchAndParseConfig(): Promise<TizenCertConfig> {
   const zipUrl = await resolveExtensionZipUrl();
 
   logger.info(`Downloading extension from ${zipUrl}`);
-  const zipResponse = await fetch(zipUrl);
+  const zipResponse = await fetch(zipUrl, {
+    signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+  });
   if (!zipResponse.ok) {
     throw new Error(`Failed to download extension: ${zipResponse.status}`);
   }
@@ -110,7 +116,9 @@ async function fetchAndParseConfig(): Promise<TizenCertConfig> {
 /** Fetches the extension_info.xml and finds the Samsung Certificate Extension URL. */
 async function resolveExtensionZipUrl(): Promise<string> {
   try {
-    const res = await fetch(EXTENSION_XML_URL);
+    const res = await fetch(EXTENSION_XML_URL, {
+      signal: AbortSignal.timeout(INDEX_TIMEOUT_MS),
+    });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const xml = await res.text();

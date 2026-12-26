@@ -51,6 +51,24 @@ export function parseDescription(xml: string): DeviceDescription {
   };
 }
 
+/**
+ * The device description URL, only when it is on the device that answered:
+ * any device on the network can put any URL in an SSDP reply.
+ */
+export function descriptionUrl(
+  location: string | undefined,
+  ip: string
+): string | undefined {
+  try {
+    const url = new URL(location ?? "");
+    return /^https?:$/.test(url.protocol) && url.hostname === ip
+      ? url.href
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Which platform a responding device runs, or undefined for anything that isn't a supported TV. */
 export function classify(
   responses: SsdpResponse[],
@@ -76,7 +94,10 @@ export async function discoverTvs(platform: Platform): Promise<DiscoveredTv[]> {
 
   const tvs = await Promise.all(
     [...byIp].map(async ([ip, responses]) => {
-      const location = responses.find((r) => r.location)?.location;
+      const location = descriptionUrl(
+        responses.find((r) => r.location)?.location,
+        ip
+      );
       const description = location
         ? parseDescription(await fetchText(location).catch(() => ""))
         : {};

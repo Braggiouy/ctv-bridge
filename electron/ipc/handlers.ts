@@ -169,13 +169,14 @@ export function registerIpcHandlers() {
   handle("remote:press", async (_e, key) => pressRemoteKey(key));
   handle("remote:screenshot", async () => {
     const png = await captureAppScreen();
-    await clipboard.write([
-      new ClipboardItem({ "image/png": new Blob([new Uint8Array(png)]) }),
-    ]);
+    // Saved first, so a failing clipboard doesn't lose the screenshot.
     const dir = path.join(app.getPath("pictures"), "CTV Bridge");
     await fs.mkdir(dir, { recursive: true });
     const file = path.join(dir, `screenshot-${fileStamp()}.png`);
     await fs.writeFile(file, png);
+    await clipboard.write([
+      new ClipboardItem({ "image/png": new Blob([new Uint8Array(png)]) }),
+    ]);
     return { path: file };
   });
 

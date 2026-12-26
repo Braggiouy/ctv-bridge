@@ -32,23 +32,30 @@ export interface CertificateRequest {
 export class StaleConfigError extends Error {}
 
 const INTERMEDIATE_SUFFIXES = [".csr", ".crt", ".key.pem", "-chain.crt"];
+const SIGNING_TIMEOUT_MS = 60_000;
+
+/** OpenSSL's -subj splits on "/", so one in the email would add a field. */
+const subjectValue = (value: string) => value.replace(/[\\/]/g, "\\$&");
 
 /** Writes author.p12 and distributor.p12 into `request.dir`. */
 export async function generateCertificates(request: CertificateRequest) {
   const { dir, openssl, log } = request;
   await fs.mkdir(dir, { recursive: true });
 
-  log("Generating author certificate…");
-  await generateAuthorCert(request);
+  // Also on failure, so no unencrypted private key is left behind.
+  try {
+    log("Generating author certificate…");
+    await generateAuthorCert(request);
 
-  log("Generating distributor certificate…");
-  await generateDistributorCert(request);
+    log("Generating distributor certificate…");
+    await generateDistributorCert(request);
 
-  log("Exporting PKCS12 files (author.p12, distributor.p12)…");
-  await exportPkcs12(openssl, "author", request.password);
-  await exportPkcs12(openssl, "distributor", request.password);
-
-  await cleanupIntermediateFiles(dir);
+    log("Exporting PKCS12 files (author.p12, distributor.p12)…");
+    await exportPkcs12(openssl, "author", request.password);
+    await exportPkcs12(openssl, "distributor", request.password);
+  } finally {
+    await cleanupIntermediateFiles(dir);
+  }
 }
 
 /** ~/SamsungCertificate/<profile name, or the email's local part>. */
@@ -113,7 +120,7 @@ async function generateAuthorCert(request: CertificateRequest) {
     "-out",
     "author.csr",
     "-subj",
-    `/CN=${request.email}`,
+    `/CN=${subjectValue(request.email)}`,
   ]);
 
   await submitCsr(
@@ -145,7 +152,7 @@ async function generateDistributorCert(request: CertificateRequest) {
     "-out",
     "distributor.csr",
     "-subj",
-    `/CN=TizenSDK/emailAddress=${request.email}`,
+    `/CN=TizenSDK/emailAddress=${subjectValue(request.email)}`,
   ];
   if (deviceURIs.length > 0) {
     reqArgs.push("-addext", `subjectAltName=${deviceURIs.join(",")}`);
@@ -219,6 +226,7 @@ async function submitCsr(
     method: "POST",
     headers: { Authorization: `Bearer ${credentials.accessToken}` },
     body: form,
+    signal: AbortSignal.timeout(SIGNING_TIMEOUT_MS),
   });
 
   if (res.status === 404 || res.status === 410) {

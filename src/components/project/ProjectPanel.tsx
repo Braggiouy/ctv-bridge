@@ -124,7 +124,10 @@ export const ProjectPanel = ({
       : null;
 
   const build = async (): Promise<string | undefined> => {
-    addLog("info", `Building ${projectPath}…`);
+    addLog(
+      "info",
+      `${info.projectIsFile ? "Checking" : "Building"} ${projectPath}…`
+    );
     const result = await window.electron.build(
       platform,
       projectPath,
@@ -511,7 +514,9 @@ export const ProjectPanel = ({
         </div>
         {/* Restart, Stop and Uninstall are quick and can't be cancelled. */}
         {(busy === "build" || busy === "run" || busy === "debug") && (
-          <OperationStatus label={`Building ${baseName(projectPath)}…`} />
+          <OperationStatus
+            label={`${info.projectIsFile ? "Checking" : "Building"} ${baseName(projectPath)}…`}
+          />
         )}
         {autoRedeploy && (
           <p className="text-xs text-muted-foreground">

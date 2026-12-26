@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { classify, parseDescription, parseSsdpHeaders } from "./discovery";
+import {
+  classify,
+  descriptionUrl,
+  parseDescription,
+  parseSsdpHeaders,
+} from "./discovery";
 
 describe("parseSsdpHeaders", () => {
   it("reads headers with lower-case keys", () => {
@@ -66,5 +71,25 @@ describe("classify", () => {
         manufacturer: "Router Co",
       })
     ).toBeUndefined();
+  });
+});
+
+describe("descriptionUrl", () => {
+  it("accepts a description on the device that answered", () => {
+    expect(descriptionUrl("http://192.168.1.20:7676/dmr", "192.168.1.20")).toBe(
+      "http://192.168.1.20:7676/dmr"
+    );
+  });
+
+  it("ignores URLs pointing anywhere else, or that aren't web URLs", () => {
+    for (const location of [
+      "http://127.0.0.1:3000/admin",
+      "http://192.168.1.21/desc.xml",
+      "file:///etc/passwd",
+      "not a url",
+      undefined,
+    ]) {
+      expect(descriptionUrl(location, "192.168.1.20")).toBeUndefined();
+    }
   });
 });

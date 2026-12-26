@@ -191,6 +191,24 @@ describe("generateCertificates", () => {
     );
   });
 
+  it("removes the private keys when signing fails", async () => {
+    respondWith("quota exceeded", 500);
+    await expect(generateCertificates(request())).rejects.toThrow();
+    expect(await fs.readdir(dir)).toEqual([]);
+  });
+
+  it("keeps a slash in the email from adding fields to the subject", async () => {
+    respondWith(PEM);
+    await generateCertificates(request({ email: "a/O=Evil@example.com" }));
+    const subjects = calls
+      .filter((c) => c.args.includes("-subj"))
+      .map((c) => c.args[c.args.indexOf("-subj") + 1]);
+    expect(subjects).toEqual([
+      "/CN=a\\/O=Evil@example.com",
+      "/CN=TizenSDK/emailAddress=a\\/O=Evil@example.com",
+    ]);
+  });
+
   it("reports other API errors with the response body", async () => {
     respondWith("quota exceeded", 500);
     const error = await generateCertificates(request()).catch((e) => e);
