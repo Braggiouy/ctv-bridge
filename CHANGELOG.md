@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.1.0](https://github.com/Braggiouy/ctv-bridge/compare/v2.0.0...v2.1.0) (2026-12-26)
+
+
+### Features
+
+* **ui:** keyboard shortcuts: Run with ⌘↩ (Ctrl+Enter), Debug with ⇧⌘↩ (Ctrl+Shift+Enter) and Build only with ⌘B (Ctrl+B) ([3b5d080](https://github.com/Braggiouy/ctv-bridge/commit/3b5d080edc4a2a2510d31aa98423a18c767ae005))
+* **ui:** a failed result has a button that copies the error, and the last result stays visible (dimmed) while the next run goes ([3b5d080](https://github.com/Braggiouy/ctv-bridge/commit/3b5d080edc4a2a2510d31aa98423a18c767ae005))
+* **devices:** "Search again" link when no new TVs are found nearby ([3b5d080](https://github.com/Braggiouy/ctv-bridge/commit/3b5d080edc4a2a2510d31aa98423a18c767ae005))
+
+
+### Bug Fixes
+
+* **tizen:** no unencrypted private key is left on disk when certificate generation fails ([4f28a38](https://github.com/Braggiouy/ctv-bridge/commit/4f28a38fd1286d1ee695ce924463cd788707b7bf))
+* **tizen:** Samsung certificate signing and downloads time out instead of hanging ([4f28a38](https://github.com/Braggiouy/ctv-bridge/commit/4f28a38fd1286d1ee695ce924463cd788707b7bf))
+* **android:** installing, launching and debugging target the TV by its full network address, so they work again when it is connected over Wi-Fi ([4f28a38](https://github.com/Braggiouy/ctv-bridge/commit/4f28a38fd1286d1ee695ce924463cd788707b7bf))
+* **android:** the progress label says "Checking" rather than "Building", since an APK isn't built ([4f28a38](https://github.com/Braggiouy/ctv-bridge/commit/4f28a38fd1286d1ee695ce924463cd788707b7bf))
+* **remote:** screenshots are saved to disk even if copying to the clipboard fails ([4f28a38](https://github.com/Braggiouy/ctv-bridge/commit/4f28a38fd1286d1ee695ce924463cd788707b7bf))
+* **devices:** TV discovery only reads device details from the TV that answered ([4f28a38](https://github.com/Braggiouy/ctv-bridge/commit/4f28a38fd1286d1ee695ce924463cd788707b7bf))
+* **app:** the app can no longer be started as a plain Node.js runtime, and its packaged code is checked for tampering on launch ([a5709ea](https://github.com/Braggiouy/ctv-bridge/commit/a5709ea))
+
 ## [2.0.0](https://github.com/Braggiouy/ctv-bridge/compare/v1.15.1...v2.0.0) (2026-12-13)
 
 
