@@ -20,6 +20,15 @@
   asarUnpack: [],
   extraResources: [],
   compression: "maximum", // Enable maximum compression
+  // Stop the shipped binary from being reused as a plain Node runtime or
+  // loading code from outside the app's signed asar.
+  electronFuses: {
+    runAsNode: false,
+    enableNodeOptionsEnvironmentVariable: false,
+    enableNodeCliInspectArguments: false,
+    enableEmbeddedAsarIntegrityValidation: true,
+    onlyLoadAppFromAsar: true,
+  },
   icon: "build/icon.png", // 1024x1024; converted to .icns/.ico per platform
   mac: {
     // The zip is what the in-app updater downloads; the DMG is for first installs.
