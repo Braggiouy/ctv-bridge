@@ -1,7 +1,6 @@
 import dgram from "node:dgram";
-import net from "node:net";
-import os from "node:os";
 import type { DiscoveredTv, Platform } from "../../shared/ipc";
+import { localIpv4Addresses, probePort } from "./network";
 
 const SSDP_ADDRESS = "239.255.255.250";
 const SSDP_PORT = 1900;
@@ -13,6 +12,9 @@ const SEARCH_TARGETS = [
 ];
 const LISTEN_MS = 3000;
 const REQUEST_TIMEOUT_MS = 2000;
+
+const isPortOpen = async (host: string, port: number) =>
+  (await probePort(host, port, REQUEST_TIMEOUT_MS)) === "open";
 
 export interface SsdpResponse {
   ip: string;
@@ -106,7 +108,10 @@ async function describe(
       .catch(() => undefined);
     if (info && !/tv/i.test(info.type ?? "")) return undefined;
     if (info?.developerMode === "0") tv.warning = "Developer Mode is off";
-    else if (info?.developerIP && !localAddresses().includes(info.developerIP))
+    else if (
+      info?.developerIP &&
+      !localIpv4Addresses().includes(info.developerIP)
+    )
       tv.warning = `Developer Mode is set to another computer (${info.developerIP})`;
   } else if (platform === "webos" && !(await isPortOpen(ip, 9922))) {
     tv.warning = "Developer Mode app isn't running";
@@ -118,7 +123,7 @@ async function describe(
 
 /** Sends M-SEARCH from every network interface, since TVs only answer on their own subnet. */
 function search(onResponse: (response: SsdpResponse) => void): Promise<void> {
-  const sockets = localAddresses().map((address) => {
+  const sockets = localIpv4Addresses().map((address) => {
     const socket = dgram.createSocket({ type: "udp4", reuseAddr: true });
     socket.on("error", () => socket.close());
     socket.on("message", (message, remote) => {
@@ -160,30 +165,10 @@ function search(onResponse: (response: SsdpResponse) => void): Promise<void> {
   );
 }
 
-function localAddresses(): string[] {
-  return Object.values(os.networkInterfaces())
-    .flat()
-    .filter((i) => i && i.family === "IPv4" && !i.internal)
-    .map((i) => i!.address);
-}
-
 async function fetchText(url: string): Promise<string> {
   const res = await fetch(url, {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.text();
-}
-
-function isPortOpen(host: string, port: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const socket = net.connect({ host, port, timeout: REQUEST_TIMEOUT_MS });
-    const done = (open: boolean) => {
-      socket.destroy();
-      resolve(open);
-    };
-    socket.once("connect", () => done(true));
-    socket.once("timeout", () => done(false));
-    socket.once("error", () => done(false));
-  });
 }

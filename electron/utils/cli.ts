@@ -12,7 +12,7 @@ import {
   trackInOperation,
 } from "./operation";
 
-export { killTree } from "./process-manager";
+export { killTree } from "./kill-tree";
 
 const isWindows = process.platform === "win32";
 
