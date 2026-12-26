@@ -69,7 +69,15 @@ export const NearbyTvs = ({
       ) : found.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           No new TVs found. Check the TV is on and on the same network, or enter
-          its IP address below.
+          its IP address below.{" "}
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto p-0 text-sm"
+            onClick={search}
+          >
+            Search again
+          </Button>
         </p>
       ) : (
         <ul className="space-y-1">

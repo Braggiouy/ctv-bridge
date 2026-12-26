@@ -1,7 +1,6 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Bug,
-  CheckCircle2,
   FolderOpen,
   Hammer,
   Loader2,
@@ -10,29 +9,20 @@ import {
   RotateCcw,
   Square,
   Trash2,
-  X,
-  XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { STATUS_DOT, type ConnectionStatus } from "@/components/devices/status";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PathInput } from "@/components/shared/PathInput";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { PLATFORMS } from "@/lib/platforms";
-import {
-  addRecentProject,
-  recentProjectLabels,
-  type Workflow,
-} from "@/lib/workflow";
+import { addRecentProject, type Workflow } from "@/lib/workflow";
 import type { AppAction, DeployMode, Platform } from "@/types";
 import { addLog, cn } from "@/utils";
 import { CANCELLED_MESSAGE } from "../../../shared/ipc";
 import { OperationStatus } from "./OperationStatus";
+import { OutcomeBanner, type Outcome } from "./OutcomeBanner";
+import { RecentProjects } from "./RecentProjects";
 import { TizenSigning } from "./TizenSigning";
 
 interface ProjectPanelProps {
@@ -67,11 +57,22 @@ const APP_ACTIONS: {
     icon: Trash2,
   },
 ];
-type Outcome = {
-  success: boolean;
-  message: string;
-  at: Date;
-  inspectorUrl?: string;
+
+const isMac = navigator.platform.startsWith("Mac");
+/** Not ⌘R: the default window menu uses it to reload the app. */
+const SHORTCUTS = {
+  run: isMac ? "⌘↩" : "Ctrl+Enter",
+  debug: isMac ? "⇧⌘↩" : "Ctrl+Shift+Enter",
+  build: isMac ? "⌘B" : "Ctrl+B",
+};
+
+/** The action a key press asks for, if it is one of the shortcuts. */
+const shortcutAction = (
+  event: KeyboardEvent
+): "build" | DeployMode | undefined => {
+  if (!(isMac ? event.metaKey : event.ctrlKey) || event.altKey) return;
+  if (event.key === "Enter") return event.shiftKey ? "debug" : "run";
+  if (event.key.toLowerCase() === "b" && !event.shiftKey) return "build";
 };
 
 const baseName = (path: string) =>
@@ -82,9 +83,6 @@ const describeChanges = (changed: string[]) =>
   changed.length > 1
     ? `${changed[0]} and ${changed.length - 1} more`
     : (changed[0] ?? "Project");
-
-const time = (date: Date) =>
-  date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 export const ProjectPanel = ({
   platform,
@@ -98,7 +96,6 @@ export const ProjectPanel = ({
   const info = PLATFORMS[platform];
   const { device, projectPath, packagePath, recentProjects, profileName } =
     workflow;
-  const recentLabels = recentProjectLabels(recentProjects);
   const [busy, setBusy] = useState<Busy>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [autoRedeploy, setAutoRedeploy] = useState(false);
@@ -164,7 +161,6 @@ export const ProjectPanel = ({
     running.current = true;
     if (action !== "build") lastDeployMode.current = action;
     setBusy(action);
-    setOutcome(null);
     try {
       const built = await build();
       if (!built) return;
@@ -216,7 +212,6 @@ export const ProjectPanel = ({
     const { label, progress } = APP_ACTIONS.find((a) => a.action === action)!;
     running.current = true;
     setBusy(action);
-    setOutcome(null);
     try {
       addLog("info", `${progress} the app on ${device!.name || device!.ip}…`);
       const result = await window.electron.appAction(
@@ -311,6 +306,23 @@ export const ProjectPanel = ({
     };
   }, [autoRedeploy, projectPath]);
 
+  const onShortcut = useRef<(event: KeyboardEvent) => void>(() => {});
+  onShortcut.current = (event) => {
+    const action = shortcutAction(event);
+    if (!action) return;
+    event.preventDefault();
+    // Not behind an open dialog, and only when the button could be pressed.
+    if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+    const allowed =
+      action === "build" ? !missing && !info.projectIsFile : canDeploy;
+    if (!busy && allowed) void run(action);
+  };
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => onShortcut.current(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
+
   return (
     <section className="space-y-5 p-5">
       <div className="space-y-1.5">
@@ -326,58 +338,17 @@ export const ProjectPanel = ({
           extensions={info.projectIsFile ? ["apk"] : undefined}
           disabled={!!busy}
         />
-        {recentProjects.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <span className="text-xs text-muted-foreground">Recent</span>
-            {recentProjects.map((path, i) => (
-              <span
-                key={path}
-                className={cn(
-                  "inline-flex items-center rounded-full border text-xs",
-                  path === projectPath && "border-primary/50 bg-primary/10"
-                )}
-              >
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      className="py-0.5 pl-2.5 pr-1 hover:text-primary"
-                      onClick={() => setProjectPath(path)}
-                      aria-label={path}
-                      disabled={!!busy}
-                    >
-                      {recentLabels[i]}
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent
-                    side="bottom"
-                    className="max-w-xl font-mono text-xs"
-                  >
-                    {/* Long paths wrap only after a slash. */}
-                    {path.split(/(?<=[\\/])/).map((part, j) => (
-                      <Fragment key={j}>
-                        {part}
-                        <wbr />
-                      </Fragment>
-                    ))}
-                  </TooltipContent>
-                </Tooltip>
-                <button
-                  type="button"
-                  className="rounded-full p-1 text-muted-foreground hover:text-foreground"
-                  onClick={() =>
-                    updateWorkflow({
-                      recentProjects: recentProjects.filter((p) => p !== path),
-                    })
-                  }
-                  aria-label={`Forget ${path}`}
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
+        <RecentProjects
+          projects={recentProjects}
+          current={projectPath}
+          disabled={!!busy}
+          onPick={setProjectPath}
+          onForget={(path) =>
+            updateWorkflow({
+              recentProjects: recentProjects.filter((p) => p !== path),
+            })
+          }
+        />
       </div>
 
       {platform === "tizen" && (
@@ -452,11 +423,11 @@ export const ProjectPanel = ({
           <Button
             size="lg"
             onClick={() => run("run")}
-            title={
+            title={`${
               info.projectIsFile
                 ? "Install the APK and launch it"
                 : `Build the ${info.packageLabel}, install it and launch it`
-            }
+            } (${SHORTCUTS.run})`}
             disabled={!!busy || !canDeploy}
           >
             {busy === "run" ? (
@@ -471,11 +442,11 @@ export const ProjectPanel = ({
             variant="secondary"
             onClick={() => run("debug")}
             disabled={!!busy || !canDeploy}
-            title={
+            title={`${
               info.projectIsFile
                 ? "Like Run, then opens DevTools for the app's WebView"
                 : "Like Run, then opens DevTools for the app"
-            }
+            } (${SHORTCUTS.debug})`}
           >
             {busy === "debug" ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -490,7 +461,7 @@ export const ProjectPanel = ({
               variant="ghost"
               onClick={() => run("build")}
               disabled={!!busy || !!missing}
-              title={`Only create the ${info.packageLabel}`}
+              title={`Only create the ${info.packageLabel} (${SHORTCUTS.build})`}
             >
               {busy === "build" ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -556,37 +527,11 @@ export const ProjectPanel = ({
 
         {missing && <p className="text-xs text-muted-foreground">{missing}</p>}
         {outcome ? (
-          <div
-            className={cn(
-              "flex items-start gap-2 rounded-lg border p-3 text-sm",
-              outcome.success
-                ? "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400"
-                : "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400"
-            )}
-          >
-            {outcome.success ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-            ) : (
-              <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            )}
-            <span className="flex-1 whitespace-pre-wrap break-words">
-              {outcome.message}
-            </span>
-            {outcome.inspectorUrl && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="-my-1 h-7 shrink-0"
-                onClick={() => openInspector(outcome.inspectorUrl!)}
-              >
-                <Bug className="h-3.5 w-3.5" />
-                Open DevTools
-              </Button>
-            )}
-            <span className="shrink-0 text-xs opacity-70">
-              {time(outcome.at)}
-            </span>
-          </div>
+          <OutcomeBanner
+            outcome={outcome}
+            stale={!!busy}
+            onOpenDevTools={(url) => openInspector(url)}
+          />
         ) : (
           packagePath && (
             <button
