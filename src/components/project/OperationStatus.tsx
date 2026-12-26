@@ -28,12 +28,12 @@ export const OperationStatus = ({ label }: { label: string }) => {
   };
 
   return (
-    <div
-      role="status"
-      className="flex items-center gap-2 text-xs text-muted-foreground"
-    >
+    <div className="flex items-center gap-2 text-xs text-muted-foreground">
       <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-      <span className="truncate">{step ?? label}</span>
+      {/* Only the step is announced; the ticking timer would be read out every second. */}
+      <span role="status" className="truncate">
+        {step ?? label}
+      </span>
       <span className="shrink-0 tabular-nums">
         {elapsed(Math.floor((now - startedAt) / 1000))}
       </span>
