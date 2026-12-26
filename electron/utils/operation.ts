@@ -1,7 +1,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { execFile, execFileSync, type ChildProcess } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 
 import { CANCELLED_MESSAGE } from "../../shared/ipc";
+import { killTree } from "./kill-tree";
 
 export class CancelledError extends Error {
   constructor() {
@@ -52,7 +53,7 @@ export function cancelOperation(): boolean {
   const operation = running;
   if (!operation || operation.cancelled) return false;
   operation.cancelled = true;
-  operation.processes.forEach(killWithDescendants);
+  operation.processes.forEach(killTree);
   operation.cancel();
   return true;
 }
@@ -63,51 +64,4 @@ export function trackInOperation(proc: ChildProcess): void {
   if (!operation) return;
   operation.processes.add(proc);
   proc.once("close", () => operation.processes.delete(proc));
-}
-
-/** pid → child pids, from `ps` output ("pid ppid" per line). */
-export function childrenByParent(psOutput: string): Map<number, number[]> {
-  const children = new Map<number, number[]>();
-  for (const line of psOutput.split("\n")) {
-    const [pid, ppid] = line.trim().split(/\s+/).map(Number);
-    if (!pid || ppid === undefined || Number.isNaN(ppid)) continue;
-    children.set(ppid, [...(children.get(ppid) ?? []), pid]);
-  }
-  return children;
-}
-
-/**
- * SDK tools are wrapper scripts that start the real work in child processes
- * (tizen → java → sdb), so those are stopped too. Signalling the pids directly
- * keeps Node from reporting a timeout (error.killed stays false), so no
- * timeout recovery kicks in.
- */
-function killWithDescendants(proc: ChildProcess): void {
-  const pid = proc.pid;
-  if (!pid || proc.exitCode !== null || proc.signalCode !== null) return;
-  if (process.platform === "win32") {
-    execFile("taskkill", ["/pid", String(pid), "/T", "/F"]);
-    return;
-  }
-  let children = new Map<number, number[]>();
-  try {
-    children = childrenByParent(
-      execFileSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" })
-    );
-  } catch {
-    // Kill at least the process itself.
-  }
-  const tree: number[] = [];
-  const collect = (id: number) => {
-    tree.push(id);
-    children.get(id)?.forEach(collect);
-  };
-  collect(pid);
-  for (const id of tree.reverse()) {
-    try {
-      process.kill(id, "SIGTERM");
-    } catch {
-      // Already gone.
-    }
-  }
 }

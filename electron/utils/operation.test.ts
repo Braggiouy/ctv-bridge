@@ -4,8 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("electron", () => ({ app: { on: () => undefined } }));
 
 const { runCli } = await import("./cli");
-const { cancelOperation, childrenByParent, runCancellable, CancelledError } =
+const { cancelOperation, runCancellable, CancelledError } =
   await import("./operation");
+const { childrenByParent } = await import("./kill-tree");
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const running = (marker: string) =>

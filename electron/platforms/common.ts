@@ -1,11 +1,10 @@
 import fs from "node:fs/promises";
-import net from "node:net";
-import os from "node:os";
 import path from "node:path";
 import type { ChildProcess } from "node:child_process";
 import type { Device, Platform, SdkPaths, ToolCheck } from "../../shared/ipc";
 import { store } from "../store";
 import { runCli, cliOutput, killTree } from "../utils/cli";
+import { localIpv4Addresses, probePort } from "./network";
 
 interface KnownDevice {
   name: string;
@@ -124,10 +123,7 @@ export async function checkTool(
  */
 export function localIpFor(
   tvIp: string,
-  addresses = Object.values(os.networkInterfaces())
-    .flat()
-    .filter((info) => info?.family === "IPv4" && !info.internal)
-    .map((info) => info!.address)
+  addresses = localIpv4Addresses()
 ): string | undefined {
   const subnet = tvIp.split(".").slice(0, 3).join(".") + ".";
   return (
@@ -150,31 +146,13 @@ export async function assertReachable(
   /** How to open the port on the TV, e.g. "Turn on Developer Mode". */
   fix: string
 ): Promise<void> {
-  const result = await probePort(ip, Number(port));
+  const result = await probePort(ip, Number(port), PROBE_TIMEOUT_MS);
   // Refused can also mean the TV's IP now belongs to another device.
   if (result === "refused")
     throw new Error(
       `${ip} refused the connection. ${fix}, or check the TV's IP hasn't changed.`
     );
   if (result === "unreachable") throw new Error(unreachableMessage());
-}
-
-function probePort(
-  host: string,
-  port: number
-): Promise<"open" | "refused" | "unreachable"> {
-  return new Promise((resolve) => {
-    const socket = net.connect({ host, port, timeout: PROBE_TIMEOUT_MS });
-    const done = (result: "open" | "refused" | "unreachable") => {
-      socket.destroy();
-      resolve(result);
-    };
-    socket.once("connect", () => done("open"));
-    socket.once("timeout", () => done("unreachable"));
-    socket.once("error", (error: NodeJS.ErrnoException) =>
-      done(error.code === "ECONNREFUSED" ? "refused" : "unreachable")
-    );
-  });
 }
 
 let debugSessionCleanup: (() => void)[] = [];

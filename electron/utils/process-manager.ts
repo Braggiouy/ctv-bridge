@@ -1,20 +1,7 @@
-import { execFile, type ChildProcess } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import { app } from "electron";
+import { killTree } from "./kill-tree";
 import { logger } from "./logger";
-
-/** Kills a spawned process together with anything it started (see spawnCli). */
-export function killTree(proc: ChildProcess): void {
-  if (proc.exitCode !== null || proc.signalCode !== null || !proc.pid) return;
-  try {
-    if (process.platform === "win32") {
-      execFile("taskkill", ["/pid", String(proc.pid), "/T", "/F"]);
-    } else {
-      process.kill(-proc.pid, "SIGTERM");
-    }
-  } catch {
-    // Already gone.
-  }
-}
 
 /**
  * Kills every tracked child process on shutdown, so orphaned SDK processes
