@@ -11,7 +11,7 @@ import type { DeployOutcome, LogFn, PlatformAdapter } from "./types";
 
 const adb = () => store.get("adbPath") || "adb";
 
-const { connect, devices } = createBridge({
+const { serialOf, connect, devices } = createBridge({
   platform: "android",
   cli: adb,
   port: ANDROID_CONSTANTS.DEFAULT_PORT,
@@ -174,6 +174,7 @@ export const androidAdapter: PlatformAdapter = {
 
   async deploy(device, target, mode, log) {
     const apkPath = target.packagePath || target.projectPath;
+    const serial = serialOf(device.ip);
     log(`Connecting to ${device.name || device.ip}…`);
     await connect(device.ip);
 
@@ -181,7 +182,7 @@ export const androidAdapter: PlatformAdapter = {
     try {
       const { stdout } = await runCli(adb(), [
         "-s",
-        device.ip,
+        serial,
         "install",
         "-r",
         "-t",
@@ -193,7 +194,7 @@ export const androidAdapter: PlatformAdapter = {
     }
     log("Installation complete");
 
-    const packageName = await launch(device.ip, apkPath, log).catch((error) => {
+    const packageName = await launch(serial, apkPath, log).catch((error) => {
       log(
         `Could not launch the app (${describeCliError(error)}). Open it on the TV.`
       );
@@ -201,13 +202,14 @@ export const androidAdapter: PlatformAdapter = {
     });
 
     if (mode === "debug") {
-      return startDebugSession(device.ip, packageName, log);
+      return startDebugSession(serial, packageName, log);
     }
     return { message: "Deployed" };
   },
 
   async appAction(device, target, action) {
     const apkPath = target.packagePath || target.projectPath;
+    const serial = serialOf(device.ip);
     await connect(device.ip);
     const badging = await readBadging(apkPath);
     if (!badging) {
@@ -219,19 +221,19 @@ export const androidAdapter: PlatformAdapter = {
     if (!packageName) throw new Error("Could not read the APK's package name.");
 
     if (action === "uninstall") {
-      await runCli(adb(), ["-s", device.ip, "uninstall", packageName]);
+      await runCli(adb(), ["-s", serial, "uninstall", packageName]);
       return `Uninstalled ${packageName}`;
     }
     await runCli(adb(), [
       "-s",
-      device.ip,
+      serial,
       "shell",
       "am",
       "force-stop",
       packageName,
     ]);
     if (action === "stop") return `Stopped ${packageName}`;
-    await launch(device.ip, apkPath, () => undefined);
+    await launch(serial, apkPath, () => undefined);
     return `Restarted ${packageName}`;
   },
 
