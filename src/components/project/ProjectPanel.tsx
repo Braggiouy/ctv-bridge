@@ -16,10 +16,11 @@ import { STATUS_DOT, type ConnectionStatus } from "@/components/devices/status";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PathInput } from "@/components/shared/PathInput";
 import { PLATFORMS } from "@/lib/platforms";
-import { addRecentProject, type Workflow } from "@/lib/workflow";
-import type { AppAction, DeployMode, Platform } from "@/types";
-import { addLog, cn } from "@/utils";
-import { CANCELLED_MESSAGE } from "../../../shared/ipc";
+import { combineTvResults, resultMessage } from "@/lib/results";
+import { addRecentProject, tvName, type Workflow } from "@/lib/workflow";
+import type { AppAction, DeployMode, Device, Platform } from "@/types";
+import { addLog, cn, isMac } from "@/utils";
+import { CANCELLED_MESSAGE, type DeployResult } from "../../../shared/ipc";
 import { OperationStatus } from "./OperationStatus";
 import { OutcomeBanner, type Outcome } from "./OutcomeBanner";
 import { RecentProjects } from "./RecentProjects";
@@ -58,7 +59,6 @@ const APP_ACTIONS: {
   },
 ];
 
-const isMac = navigator.platform.startsWith("Mac");
 /** Not ⌘R: the default window menu uses it to reload the app. */
 const SHORTCUTS = {
   run: isMac ? "⌘↩" : "Ctrl+Enter",
@@ -84,6 +84,15 @@ const describeChanges = (changed: string[]) =>
     ? `${changed[0]} and ${changed.length - 1} more`
     : (changed[0] ?? "Project");
 
+/** Logs a TV's result. */
+const logResult = (result: DeployResult, what: string, tv?: Device) => {
+  const prefix = tv ? `${tvName(tv)}: ` : "";
+  const message = resultMessage(result, what);
+  if (result.success) addLog("step", prefix + message);
+  else if (message === CANCELLED_MESSAGE) addLog("info", `${what} cancelled`);
+  else addLog("error", `${prefix}${what} failed: ${message}`);
+};
+
 export const ProjectPanel = ({
   platform,
   workflow,
@@ -94,8 +103,17 @@ export const ProjectPanel = ({
   knownDuids,
 }: ProjectPanelProps) => {
   const info = PLATFORMS[platform];
-  const { device, projectPath, packagePath, recentProjects, profileName } =
-    workflow;
+  const {
+    device,
+    extraDevices = [],
+    projectPath,
+    packagePath,
+    recentProjects,
+    profileName,
+  } = workflow;
+  /** The TVs Run and the app actions act on. */
+  const targets = device ? [device, ...extraDevices] : [];
+  const several = targets.length > 1;
   const [busy, setBusy] = useState<Busy>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [autoRedeploy, setAutoRedeploy] = useState(false);
@@ -156,6 +174,22 @@ export const ProjectPanel = ({
     }
   };
 
+  /** Acts on each TV in turn, logging each result, and stops at a cancel. */
+  const onEachTv = async (
+    tvs: Device[],
+    what: string,
+    act: (tv: Device) => Promise<DeployResult>
+  ): Promise<DeployResult> => {
+    const results: { tv: Device; result: DeployResult }[] = [];
+    for (const tv of tvs) {
+      const result = await act(tv);
+      logResult(result, what, tvs.length > 1 ? tv : undefined);
+      results.push({ tv, result });
+      if (result.message === CANCELLED_MESSAGE) break;
+    }
+    return combineTvResults(results, tvs.length, what);
+  };
+
   /** `auto`: started by a file change, so DevTools is only reconnected if open, not focused. */
   const run = async (action: "build" | DeployMode, auto = false) => {
     running.current = true;
@@ -172,26 +206,24 @@ export const ProjectPanel = ({
         });
         return;
       }
-      addLog("info", `Deploying to ${device!.name || device!.ip} (${action})…`);
-      const result = await window.electron.deploy(
-        platform,
-        device!,
-        { projectPath, packagePath: built },
-        action
-      );
-      const message =
-        result.message ?? (result.success ? "Done" : "Deployment failed");
+      // DevTools, the app console and live reload follow one app, so Debug stays on one TV.
+      const tvs = action === "debug" ? [device!] : targets;
+      const result = await onEachTv(tvs, "Deployment", (tv) => {
+        addLog("info", `Deploying to ${tvName(tv)} (${action})…`);
+        return window.electron.deploy(
+          platform,
+          tv,
+          { projectPath, packagePath: built },
+          action
+        );
+      });
       const { inspectorUrl } = result;
       setOutcome({
         success: result.success,
-        message,
+        message: resultMessage(result, "Deployment"),
         at: new Date(),
         inspectorUrl,
       });
-      if (result.success) addLog("step", message);
-      else if (message === CANCELLED_MESSAGE)
-        addLog("info", "Deployment cancelled");
-      else addLog("error", `Deployment failed: ${message}`);
       if (inspectorUrl) await openInspector(inspectorUrl, auto);
     } finally {
       finishRun();
@@ -213,18 +245,20 @@ export const ProjectPanel = ({
     running.current = true;
     setBusy(action);
     try {
-      addLog("info", `${progress} the app on ${device!.name || device!.ip}…`);
-      const result = await window.electron.appAction(
-        platform,
-        device!,
-        { projectPath, packagePath },
-        action
-      );
-      const message =
-        result.message ?? (result.success ? "Done" : `${label} failed`);
-      setOutcome({ success: result.success, message, at: new Date() });
-      if (result.success) addLog("step", message);
-      else addLog("error", `${label} failed: ${message}`);
+      const result = await onEachTv(targets, label, (tv) => {
+        addLog("info", `${progress} the app on ${tvName(tv)}…`);
+        return window.electron.appAction(
+          platform,
+          tv,
+          { projectPath, packagePath },
+          action
+        );
+      });
+      setOutcome({
+        success: result.success,
+        message: resultMessage(result, label),
+        at: new Date(),
+      });
     } finally {
       finishRun();
     }
@@ -314,7 +348,9 @@ export const ProjectPanel = ({
     // Not behind an open dialog, and only when the button could be pressed.
     if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
     const allowed =
-      action === "build" ? !missing && !info.projectIsFile : canDeploy;
+      action === "build"
+        ? !missing && !info.projectIsFile
+        : canDeploy && !(action === "debug" && several);
     if (!busy && allowed) void run(action);
   };
   useEffect(() => {
@@ -372,7 +408,12 @@ export const ProjectPanel = ({
           />
           {device ? (
             <>
-              <span className="font-medium">{device.name || device.ip}</span>
+              <span className="font-medium">{tvName(device)}</span>
+              {several && (
+                <span className="shrink-0 text-muted-foreground">
+                  + {extraDevices.length} more
+                </span>
+              )}
               <span
                 className={cn(
                   "truncate",
@@ -435,18 +476,22 @@ export const ProjectPanel = ({
             ) : (
               <Play className="h-4 w-4" />
             )}
-            Run
+            {several ? `Run on ${targets.length} TVs` : "Run"}
           </Button>
           <Button
             size="lg"
             variant="secondary"
             onClick={() => run("debug")}
-            disabled={!!busy || !canDeploy}
-            title={`${
-              info.projectIsFile
-                ? "Like Run, then opens DevTools for the app's WebView"
-                : "Like Run, then opens DevTools for the app"
-            } (${SHORTCUTS.debug})`}
+            disabled={!!busy || !canDeploy || several}
+            title={
+              several
+                ? "Debug works on one TV at a time: click a single TV"
+                : `${
+                    info.projectIsFile
+                      ? "Like Run, then opens DevTools for the app's WebView"
+                      : "Like Run, then opens DevTools for the app"
+                  } (${SHORTCUTS.debug})`
+            }
           >
             {busy === "debug" ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -513,7 +558,7 @@ export const ProjectPanel = ({
                   : runAppAction(action)
               }
               disabled={!!busy || !canActOnApp}
-              title={`${label} the app on the TV, without building or installing`}
+              title={`${label} the app on ${several ? "each selected TV" : "the TV"}, without building or installing`}
             >
               {busy === action ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -550,7 +595,7 @@ export const ProjectPanel = ({
       <ConfirmDialog
         open={confirmUninstall}
         title="Uninstall the app?"
-        description={`The app will be removed from ${device?.name || device?.ip || "the TV"}, with its data. Run installs it again.`}
+        description={`The app will be removed from ${targets.map(tvName).join(", ") || "the TV"}, with its data. Run installs it again.`}
         confirmLabel="Uninstall"
         onConfirm={() => {
           setConfirmUninstall(false);

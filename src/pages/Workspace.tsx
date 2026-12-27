@@ -20,6 +20,7 @@ import { PLATFORM_LIST, PLATFORMS } from "@/lib/platforms";
 import {
   EMPTY_WORKFLOW,
   PLATFORM_KEY,
+  sameDevice,
   workflowKey,
   type Workflow,
 } from "@/lib/workflow";
@@ -111,14 +112,28 @@ const Workspace = () => {
   };
 
   const selectDevice = (next: Device) => {
-    updateWorkflow({ device: next });
+    updateWorkflow({ device: next, extraDevices: [] });
     void checkConnection(next);
+  };
+
+  /** Adds a TV to the ones Run acts on, or takes it out again. */
+  const toggleExtraDevice = (next: Device) => {
+    const { device: current, extraDevices = [] } = workflow;
+    if (!current) return selectDevice(next);
+    if (sameDevice(next, current)) return;
+    updateWorkflow({
+      extraDevices: extraDevices.some((d) => sameDevice(d, next))
+        ? extraDevices.filter((d) => !sameDevice(d, next))
+        : [...extraDevices, next],
+    });
   };
 
   const changeSelection = (next: Device | undefined) => {
     latestCheck.current++;
     setStatus(undefined);
-    updateWorkflow({ device: next });
+    updateWorkflow(
+      next ? { device: next } : { device: next, extraDevices: [] }
+    );
   };
 
   const knownDuids = [
@@ -188,9 +203,12 @@ const Workspace = () => {
           platform={platform}
           devices={devices}
           selected={workflow.device}
+          extras={workflow.extraDevices ?? []}
           status={status}
           onSelect={selectDevice}
+          onToggleExtra={toggleExtraDevice}
           onSelectionChange={changeSelection}
+          onExtrasChange={(extraDevices) => updateWorkflow({ extraDevices })}
         />
         <main className="min-h-0 overflow-y-auto">
           <div className="mx-auto max-w-3xl">

@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { Loader2, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import {
+  Check,
+  ListMinus,
+  ListPlus,
+  Loader2,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,8 +21,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import type { useDevices } from "@/hooks/useDevices";
 import { PLATFORMS } from "@/lib/platforms";
+import { sameDevice, tvName } from "@/lib/workflow";
 import type { Device, DiscoveredTv, Platform } from "@/types";
-import { cn } from "@/utils";
+import { cn, isMac } from "@/utils";
 import { DeviceForm } from "./DeviceForm";
 import { NearbyTvs } from "./NearbyTvs";
 import { STATUS_DOT, type ConnectionStatus } from "./status";
@@ -22,14 +32,17 @@ interface DeviceListProps {
   platform: Platform;
   devices: ReturnType<typeof useDevices>;
   selected?: Device;
+  /** TVs that Run also acts on, besides `selected`. */
+  extras: Device[];
   status?: ConnectionStatus;
   onSelect: (device: Device) => void;
-  /** Keeps the stored selection in sync after an edit or removal. */
+  onToggleExtra: (device: Device) => void;
+  /** Keep the stored selection in sync after an edit or removal. */
   onSelectionChange: (device: Device | undefined) => void;
+  onExtrasChange: (extras: Device[]) => void;
 }
 
-const sameDevice = (a?: Device, b?: Device) =>
-  !!a && !!b && a.ip === b.ip && a.name === b.name;
+const ADD_SHORTCUT = isMac ? "⌘-click" : "Ctrl+click";
 
 // webOS names are CLI identifiers: "[LG] webOS TV" → "lg-webos-tv".
 const deviceName = (platform: Platform, tv: DiscoveredTv) =>
@@ -44,9 +57,12 @@ export const DeviceList = ({
   platform,
   devices: { devices, loading, refresh, add, update, remove },
   selected,
+  extras,
   status,
   onSelect,
+  onToggleExtra,
   onSelectionChange,
+  onExtrasChange,
 }: DeviceListProps) => {
   const [editing, setEditing] = useState<Device | "new" | null>(null);
   const [picked, setPicked] = useState<DiscoveredTv>();
@@ -56,9 +72,9 @@ export const DeviceList = ({
   const confirmRemoval = async () => {
     const device = pendingRemoval!;
     setPendingRemoval(null);
-    if ((await remove(device)) && sameDevice(device, selected)) {
-      onSelectionChange(undefined);
-    }
+    if (!(await remove(device))) return;
+    if (sameDevice(device, selected)) onSelectionChange(undefined);
+    else onExtrasChange(extras.filter((d) => !sameDevice(d, device)));
   };
 
   const submit = async (next: Device) => {
@@ -69,6 +85,9 @@ export const DeviceList = ({
     }
     const saved = await update(editing!, next);
     if (saved && sameDevice(editing!, selected)) onSelectionChange(next);
+    if (saved && extras.some((d) => sameDevice(d, editing!))) {
+      onExtrasChange(extras.map((d) => (sameDevice(d, editing!) ? next : d)));
+    }
     return saved;
   };
 
@@ -128,6 +147,7 @@ export const DeviceList = ({
         ) : (
           devices.map((device) => {
             const isSelected = sameDevice(device, selected);
+            const isExtra = extras.some((d) => sameDevice(d, device));
             const state = isSelected ? status?.state : undefined;
             return (
               <li key={device.ip + device.name}>
@@ -136,12 +156,18 @@ export const DeviceList = ({
                     "group flex items-center gap-1 rounded-md pr-1 transition-colors",
                     isSelected
                       ? "bg-primary/10 text-foreground"
-                      : "hover:bg-accent"
+                      : isExtra
+                        ? "bg-primary/5 text-foreground"
+                        : "hover:bg-accent"
                   )}
                 >
                   <button
                     type="button"
-                    onClick={() => onSelect(device)}
+                    onClick={(event) =>
+                      (isMac ? event.metaKey : event.ctrlKey)
+                        ? onToggleExtra(device)
+                        : onSelect(device)
+                    }
                     className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     aria-pressed={isSelected}
                   >
@@ -162,8 +188,39 @@ export const DeviceList = ({
                     {state === "checking" && (
                       <Loader2 className="ml-auto h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
                     )}
+                    {isExtra && (
+                      <Check
+                        className="ml-auto h-3.5 w-3.5 shrink-0 text-primary group-hover:hidden"
+                        aria-label="Run also installs here"
+                      />
+                    )}
                   </button>
                   <div className="flex opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                    {selected && !isSelected && (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7"
+                        onClick={() => onToggleExtra(device)}
+                        title={
+                          isExtra
+                            ? "Stop running on this TV"
+                            : `Also run on this TV (${ADD_SHORTCUT})`
+                        }
+                        aria-label={
+                          isExtra
+                            ? `Stop running on ${tvName(device)}`
+                            : `Also run on ${tvName(device)}`
+                        }
+                        aria-pressed={isExtra}
+                      >
+                        {isExtra ? (
+                          <ListMinus className="h-3.5 w-3.5" />
+                        ) : (
+                          <ListPlus className="h-3.5 w-3.5" />
+                        )}
+                      </Button>
+                    )}
                     <Button
                       size="icon"
                       variant="ghost"
@@ -191,6 +248,11 @@ export const DeviceList = ({
           })
         )}
       </ul>
+      {selected && devices.length > 1 && extras.length === 0 && (
+        <p className="px-4 pb-3 text-xs text-muted-foreground">
+          {ADD_SHORTCUT} another TV to run on several at once.
+        </p>
+      )}
 
       <Dialog
         open={editing !== null}

@@ -21,6 +21,7 @@ CTV Bridge is a free, open-source desktop app on top of the official vendor tool
 - **Run**: builds the `.wgt` / `.ipk`, installs it (replacing the old version) and launches it.
 - **Debug**: the same, then opens DevTools for your app in its own window. On Android this works for apps with a debuggable WebView.
 - **Auto-redeploy and live reload**: turn on **Auto-redeploy** and every save redeploys the app. After Debug, the TV's app reloads in place with your changes where the TV allows it, without reinstalling.
+- **Several TVs at once**: ⌘-click (Ctrl+click) more TVs and **Run** installs and launches on each, with a result per TV.
 - **App controls**: restart, stop or uninstall the installed app without redeploying.
 - **Keyboard shortcuts**: Run with ⌘↩ (Ctrl+Enter), Debug with ⇧⌘↩ (Ctrl+Shift+Enter), Build only with ⌘B (Ctrl+B).
 - **Live app console**: after Debug, your app's `console` output, uncaught errors and failed requests stream into the console, tagged **APP**, with an All / Warnings / Errors filter. Turn **App logs** off to keep the console to CTV Bridge's own output.
@@ -152,7 +153,7 @@ This comes from Samsung's `sdb`, which is still Intel-only and runs through Rose
 Any Samsung Tizen TV, LG webOS TV or Android TV device (including Google TV and Fire TV) with developer/debug mode enabled.
 
 **Can I deploy to several TVs at once?**
-Not yet; CTV Bridge deploys to one TV at a time.
+Yes, to several TVs of the same platform: ⌘-click (Ctrl+click on Windows and Linux) the other TVs, or use the list button next to each. **Run**, **Restart**, **Stop** and **Uninstall** then act on each selected TV in turn, with a result per TV. **Debug** works on one TV at a time.
 
 **Is it free?**
 Yes, completely free and open source (MIT). Publishing to the Samsung/LG stores may need their developer accounts.
