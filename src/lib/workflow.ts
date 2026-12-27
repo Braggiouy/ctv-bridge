@@ -4,6 +4,8 @@ import type { Device, Platform } from "@/types";
 export interface Workflow {
   sdkReady: boolean;
   device?: Device;
+  /** Other TVs that Run and the app actions also act on; Debug stays on `device`. */
+  extraDevices?: Device[];
   projectPath: string;
   /** Package produced by the last build of `projectPath`. */
   packagePath?: string;
@@ -20,6 +22,11 @@ export const EMPTY_WORKFLOW: Workflow = {
 export const PLATFORM_KEY = "ctv-bridge:platform";
 export const workflowKey = (platform: Platform) =>
   `ctv-bridge:workflow:${platform}`;
+
+export const sameDevice = (a?: Device, b?: Device) =>
+  !!a && !!b && a.ip === b.ip && a.name === b.name;
+
+export const tvName = (device: Device) => device.name || device.ip;
 
 const MAX_RECENT_PROJECTS = 5;
 
