@@ -151,10 +151,12 @@ export interface ElectronApi {
     savePaths(paths: SdkPaths): Promise<Result>;
     verify(platform: Platform): Promise<SdkVerifyResult>;
   };
+  /** `devServerUrl`: package a small app that opens that URL, instead of the project. */
   build(
     platform: Platform,
     projectPath: string,
-    profileName?: string
+    profileName?: string,
+    devServerUrl?: string
   ): Promise<BuildResult>;
   deploy(
     platform: Platform,

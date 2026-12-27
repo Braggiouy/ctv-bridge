@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { STATUS_DOT, type ConnectionStatus } from "@/components/devices/status";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
@@ -114,6 +115,10 @@ export const ProjectPanel = ({
   /** The TVs Run and the app actions act on. */
   const targets = device ? [device, ...extraDevices] : [];
   const several = targets.length > 1;
+  // Android installs a finished APK, so it has no app to point at a dev server.
+  const devServerUrl = info.projectIsFile
+    ? undefined
+    : workflow.devServerUrl?.trim() || undefined;
   const [busy, setBusy] = useState<Busy>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [autoRedeploy, setAutoRedeploy] = useState(false);
@@ -141,12 +146,15 @@ export const ProjectPanel = ({
   const build = async (): Promise<string | undefined> => {
     addLog(
       "info",
-      `${info.projectIsFile ? "Checking" : "Building"} ${projectPath}…`
+      devServerUrl
+        ? `Building an app that opens ${devServerUrl}…`
+        : `${info.projectIsFile ? "Checking" : "Building"} ${projectPath}…`
     );
     const result = await window.electron.build(
       platform,
       projectPath,
-      profileName
+      profileName,
+      devServerUrl
     );
     if (!result.success || !result.packagePath) {
       setOutcome({
@@ -387,6 +395,38 @@ export const ProjectPanel = ({
         />
       </div>
 
+      {!info.projectIsFile && (
+        <div className="space-y-1.5">
+          <Label htmlFor="dev-server-url">Dev server URL (optional)</Label>
+          <Input
+            id="dev-server-url"
+            value={workflow.devServerUrl ?? ""}
+            onChange={(event) => {
+              updateWorkflow({
+                devServerUrl: event.target.value,
+                packagePath: undefined,
+              });
+              // The dev server's hot reload replaces it.
+              if (event.target.value.trim()) setAutoRedeploy(false);
+            }}
+            placeholder="http://192.168.1.20:5173"
+            disabled={!!busy}
+          />
+          <p className="text-xs text-muted-foreground">
+            {devServerUrl ? (
+              <>
+                Run and Debug install a small app that opens this URL, so your
+                dev server&apos;s hot reload updates the TV. Start the server
+                with <code className="whitespace-nowrap">--host</code> so the TV
+                can reach it.
+              </>
+            ) : (
+              "Leave empty to build and install the project folder."
+            )}
+          </p>
+        </div>
+      )}
+
       {platform === "tizen" && (
         <TizenSigning
           profileName={profileName}
@@ -520,9 +560,13 @@ export const ProjectPanel = ({
             size="lg"
             variant={autoRedeploy ? "secondary" : "ghost"}
             onClick={() => setAutoRedeploy((on) => !on)}
-            disabled={!projectPath}
+            disabled={!projectPath || !!devServerUrl}
             aria-pressed={autoRedeploy}
-            title={`Redeploy with Run or Debug, whichever you used last, when the ${info.projectIsFile ? "APK" : "project"} changes${info.projectIsFile ? "" : ". After Debug, the app is reloaded live where the TV allows it"}`}
+            title={
+              devServerUrl
+                ? "Not needed with a dev server URL: its hot reload updates the TV"
+                : `Redeploy with Run or Debug, whichever you used last, when the ${info.projectIsFile ? "APK" : "project"} changes${info.projectIsFile ? "" : ". After Debug, the app is reloaded live where the TV allows it"}`
+            }
           >
             <RefreshCw className="h-4 w-4" />
             Auto-redeploy

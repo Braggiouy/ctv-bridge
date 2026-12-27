@@ -11,6 +11,8 @@ export interface Workflow {
   packagePath?: string;
   recentProjects: string[];
   profileName?: string;
+  /** When set, Run and Debug install a small app that opens this URL. */
+  devServerUrl?: string;
 }
 
 export const EMPTY_WORKFLOW: Workflow = {
