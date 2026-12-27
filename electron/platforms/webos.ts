@@ -20,8 +20,14 @@ import {
   checkTool,
   unreachableMessage,
   assertReachable,
+  toDeviceInfo,
 } from "./common";
-import { findInspectorUrl, isInspectLogLine } from "./parsers";
+import {
+  findInspectorUrl,
+  isInspectLogLine,
+  parseKeyValues,
+  parseWebosAppList,
+} from "./parsers";
 import { discoverInspector } from "./inspector";
 import type { DeployOutcome, LogFn, PlatformAdapter } from "./types";
 
@@ -119,9 +125,15 @@ function fetchSshKey(deviceName: string, passphrase: string): Promise<void> {
 }
 
 /** Some ares tools exit 0 but report failures on stderr. */
-async function runAres(tool: string, args: string[]): Promise<void> {
-  const { stderr } = await runCli(ares(tool), args);
+async function runAres(tool: string, args: string[]): Promise<string> {
+  const { stdout, stderr } = await runCli(ares(tool), args);
   if (/error/i.test(stderr)) throw Object.assign(new Error(stderr), { stderr });
+  return stdout;
+}
+
+async function uninstall(deviceName: string, appId: string): Promise<string> {
+  await runAres("install", ["--device", deviceName, "--remove", appId]);
+  return `Uninstalled ${appId}`;
 }
 
 // ares-device-info is deprecated in CLI 3.x and errors out; older CLIs lack ares-device.
@@ -321,10 +333,7 @@ export const webosAdapter: PlatformAdapter = {
 
   async appAction(device, target, action) {
     const appId = await readAppId(target.projectPath);
-    if (action === "uninstall") {
-      await runAres("install", ["--device", device.name, "--remove", appId]);
-      return `Uninstalled ${appId}`;
-    }
+    if (action === "uninstall") return uninstall(device.name, appId);
     const close = runAres("launch", [
       "--device",
       device.name,
@@ -340,6 +349,24 @@ export const webosAdapter: PlatformAdapter = {
     await runAres("launch", ["--device", device.name, appId]);
     return `Restarted ${appId}`;
   },
+
+  async deviceInfo(device) {
+    const [system, apps] = await Promise.all([
+      readDeviceInfo(device.name),
+      runAres("install", ["--device", device.name, "--list"]),
+    ]);
+    return toDeviceInfo(
+      parseKeyValues(system),
+      {
+        Model: "modelName",
+        "webOS version": "sdkVersion",
+        Firmware: "firmwareVersion",
+      },
+      parseWebosAppList(apps)
+    );
+  },
+
+  uninstallApp: (device, appId) => uninstall(device.name, appId),
 
   async verifySdk() {
     return [

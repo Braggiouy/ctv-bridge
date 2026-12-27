@@ -19,6 +19,7 @@ import {
 } from "../utils/constants";
 import {
   findNewestFile,
+  toDeviceInfo,
   addDebugForward,
   addDebugProcess,
   resolvePackage,
@@ -30,9 +31,11 @@ import {
   findDebugPort,
   findProfilesXmlPath,
   parseDuid,
+  parseKeyValues,
   parseProfilesTable,
   parseProfilesXml,
   parseTizenAppId,
+  parseTizenAppList,
 } from "./parsers";
 import { attachInspector } from "./inspector";
 import type { DeployOutcome, LogFn, PlatformAdapter } from "./types";
@@ -63,6 +66,21 @@ async function readDuid(serial: string): Promise<string | undefined> {
     if (timedOut(error)) await restartSdbAfterTimeout("The TV didn't respond");
     return undefined;
   }
+}
+
+async function uninstall(serial: string, appId: string): Promise<string> {
+  // Exits 0 even when there's nothing to uninstall.
+  const { stdout, stderr } = await runCli(tizen(), [
+    "uninstall",
+    "-p",
+    appId,
+    "-s",
+    serial,
+  ]);
+  if (/not valid|not installed/i.test(stdout + stderr)) {
+    throw new Error("The app isn't installed on the TV.");
+  }
+  return `Uninstalled ${appId}`;
 }
 
 const { serialOf, connect, devices } = createBridge({
@@ -255,20 +273,7 @@ export const tizenAdapter: PlatformAdapter = {
     await connect(device.ip);
     const appId = await readAppId(target.projectPath);
 
-    if (action === "uninstall") {
-      // Exits 0 even when there's nothing to uninstall.
-      const { stdout, stderr } = await runCli(tizen(), [
-        "uninstall",
-        "-p",
-        appId,
-        "-s",
-        serial,
-      ]);
-      if (/not valid|not installed/i.test(stdout + stderr)) {
-        throw new Error("The app isn't installed on the TV.");
-      }
-      return `Uninstalled ${appId}`;
-    }
+    if (action === "uninstall") return uninstall(serial, appId);
     // Takes the package ID (the part before the dot); does nothing if the app isn't running.
     await runCli(sdb(), [
       "-s",
@@ -287,6 +292,31 @@ export const tizenAdapter: PlatformAdapter = {
       );
     });
     return `Restarted ${appId}`;
+  },
+
+  async deviceInfo(device) {
+    const serial = serialOf(device.ip);
+    await connect(device.ip);
+    const [capability, applist, duid] = await Promise.all([
+      runCli(sdb(), ["-s", serial, "capability"]),
+      runCli(sdb(), ["-s", serial, "shell", "0", "applist"]),
+      readDuid(serial),
+    ]);
+    return toDeviceInfo(
+      { ...parseKeyValues(capability.stdout), duid: duid ?? "" },
+      {
+        "Tizen version": "platform_version",
+        Profile: "profile_name",
+        CPU: "cpu_arch",
+        DUID: "duid",
+      },
+      parseTizenAppList(applist.stdout)
+    );
+  },
+
+  async uninstallApp(device, appId) {
+    await connect(device.ip);
+    return uninstall(serialOf(device.ip), appId);
   },
 
   async verifySdk() {

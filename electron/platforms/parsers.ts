@@ -143,3 +143,44 @@ export function findWebViewSocket(
 export function parsePid(stdout: string): string | undefined {
   return stdout.trim().split(/\s+/)[0]?.match(/^\d+$/)?.[0];
 }
+
+/**
+ * "key: value" lines, e.g. `sdb capability` ("platform_version:6.0") or
+ * `ares-device --system-info` ("modelName : OLED55C1"); other lines are skipped.
+ */
+export function parseKeyValues(stdout: string): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const line of stdout.split(/\r?\n/)) {
+    const match = line.match(/^\s*([\w.-]+)\s*:\s*(.*?)\s*$/);
+    if (match?.[2]) values[match[1]] = match[2];
+  }
+  return values;
+}
+
+/** App IDs from `sdb shell 0 applist`, whose rows read `'Name'  'app.id'`. */
+export function parseTizenAppList(stdout: string): string[] {
+  return [...stdout.matchAll(/'[^'\n]*'\s+'([^'\s]+)'/g)].map((m) => m[1]);
+}
+
+/** Package names from `pm list packages`, whose rows read `package:com.example`. */
+export function parseAndroidPackages(stdout: string): string[] {
+  return [...stdout.matchAll(/^package:(\S+)/gm)].map((m) => m[1]);
+}
+
+/** App IDs from `ares-install --list`, one per row (newer CLIs may add columns). */
+export function parseWebosAppList(stdout: string): string[] {
+  return stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim().split(/\s+/)[0])
+    .filter((id) => /^[a-z0-9][\w-]*(\.[\w-]+)+$/i.test(id));
+}
+
+/** Properties from `getprop`, whose rows read `[ro.product.model]: [SHIELD Android TV]`. */
+export function parseGetprop(stdout: string): Record<string, string> {
+  return Object.fromEntries(
+    [...stdout.matchAll(/^\[([^\]]+)\]: \[(.*)\]\s*$/gm)].map((m) => [
+      m[1],
+      m[2],
+    ])
+  );
+}

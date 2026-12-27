@@ -30,6 +30,8 @@ const api: ElectronApi = {
     remove: invoke("devices:remove"),
     test: invoke("devices:test"),
     discover: invoke("devices:discover"),
+    info: invoke("devices:info"),
+    uninstallApp: invoke("devices:uninstall-app"),
   },
   sdk: {
     getPaths: invoke("sdk:get-paths"),

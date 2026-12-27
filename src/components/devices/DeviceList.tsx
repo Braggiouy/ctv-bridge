@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   Check,
+  Info,
   ListMinus,
   ListPlus,
   Loader2,
@@ -27,6 +28,7 @@ import { cn, isMac } from "@/utils";
 import { DeviceForm } from "./DeviceForm";
 import { NearbyTvs } from "./NearbyTvs";
 import { STATUS_DOT, type ConnectionStatus } from "./status";
+import { TvInfo } from "./TvInfo";
 
 interface DeviceListProps {
   platform: Platform;
@@ -67,6 +69,7 @@ export const DeviceList = ({
   const [editing, setEditing] = useState<Device | "new" | null>(null);
   const [picked, setPicked] = useState<DiscoveredTv>();
   const [pendingRemoval, setPendingRemoval] = useState<Device | null>(null);
+  const [showingInfo, setShowingInfo] = useState<Device>();
   const info = PLATFORMS[platform];
 
   const confirmRemoval = async () => {
@@ -225,6 +228,16 @@ export const DeviceList = ({
                       size="icon"
                       variant="ghost"
                       className="h-7 w-7"
+                      onClick={() => setShowingInfo(device)}
+                      title="TV info and installed apps"
+                      aria-label={`Info for ${device.name || device.ip}`}
+                    >
+                      <Info className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-7 w-7"
                       onClick={() => setEditing(device)}
                       title="Edit"
                       aria-label={`Edit ${device.name || device.ip}`}
@@ -302,6 +315,12 @@ export const DeviceList = ({
           )}
         </DialogContent>
       </Dialog>
+
+      <TvInfo
+        platform={platform}
+        device={showingInfo}
+        onClose={() => setShowingInfo(undefined)}
+      />
 
       <ConfirmDialog
         open={pendingRemoval !== null}

@@ -122,6 +122,25 @@ window.electron = {
       await sleep(600);
       return { success: true, tvs: NEARBY };
     },
+    info: async () => {
+      await sleep(400);
+      return {
+        success: true,
+        info: {
+          details: [
+            { label: "Tizen version", value: "7.0" },
+            { label: "Profile", value: "tv" },
+            { label: "CPU", value: "armv7" },
+            { label: "DUID", value: "UAJ3KZD4PCSXI" },
+          ],
+          apps: ["AbCdEf1234.StreamingApp", "QwErTy5678.KidsApp"],
+        },
+      };
+    },
+    uninstallApp: async (_platform, _device, appId) => ({
+      success: true,
+      message: `Uninstalled ${appId}`,
+    }),
   },
   sdk: {
     getPaths: async () => ({

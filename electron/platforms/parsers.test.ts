@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  parseAndroidPackages,
+  parseGetprop,
+  parseKeyValues,
+  parseTizenAppList,
+  parseWebosAppList,
   findDebugPort,
   findInspectorUrl,
   findProfilesXmlPath,
@@ -259,5 +264,58 @@ describe("Android WebView debugging", () => {
     expect(parsePid("4321\n")).toBe("4321");
     expect(parsePid("4321 4400\n")).toBe("4321");
     expect(parsePid("")).toBeUndefined();
+  });
+});
+
+describe("TV info output", () => {
+  it("reads key-value lines with or without spaces around the colon", () => {
+    expect(
+      parseKeyValues(
+        "platform_version:6.0\nprofile_name:tv\nmodelName : OLED55C1\nempty:\nnot a pair"
+      )
+    ).toEqual({
+      platform_version: "6.0",
+      profile_name: "tv",
+      modelName: "OLED55C1",
+    });
+  });
+
+  it("reads Tizen app IDs from applist rows", () => {
+    const stdout = [
+      "\tApplication List for user 5001",
+      "\tUser's Application ",
+      "\t Name \t AppID ",
+      "\t=================================================",
+      "\t'Netflix'\t 'org.tizen.netflix-app'",
+      "\t'My App'\t 'AbCdEf1234.MyApp'",
+    ].join("\n");
+    expect(parseTizenAppList(stdout)).toEqual([
+      "org.tizen.netflix-app",
+      "AbCdEf1234.MyApp",
+    ]);
+  });
+
+  it("reads Android properties", () => {
+    expect(
+      parseGetprop(
+        "[ro.product.model]: [SHIELD Android TV]\r\n[ro.build.version.sdk]: [30]\n[empty]: []"
+      )
+    ).toEqual({
+      "ro.product.model": "SHIELD Android TV",
+      "ro.build.version.sdk": "30",
+      empty: "",
+    });
+  });
+
+  it("reads Android package names", () => {
+    expect(
+      parseAndroidPackages("package:com.example.tv\r\npackage:org.foo\n")
+    ).toEqual(["com.example.tv", "org.foo"]);
+  });
+
+  it("reads webOS app IDs and skips headers and blank lines", () => {
+    expect(
+      parseWebosAppList("com.example.app\n\nId  Version\ncom.lg.app 1.0.0\n")
+    ).toEqual(["com.example.app", "com.lg.app"]);
   });
 });
