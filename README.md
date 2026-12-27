@@ -20,6 +20,9 @@ CTV Bridge is a free, open-source desktop app on top of the official vendor tool
 - **One screen**: your TVs on the left, your project and actions on the right, a live console at the bottom.
 - **Run**: builds the `.wgt` / `.ipk`, installs it (replacing the old version) and launches it.
 - **Debug**: the same, then opens DevTools for your app in its own window. On Android this works for apps with a debuggable WebView.
+- **Auto-redeploy and live reload**: turn on **Auto-redeploy** and every save redeploys the app. After Debug, the TV's app reloads in place with your changes where the TV allows it, without reinstalling.
+- **App controls**: restart, stop or uninstall the installed app without redeploying.
+- **Keyboard shortcuts**: Run with ⌘↩ (Ctrl+Enter), Debug with ⇧⌘↩ (Ctrl+Shift+Enter), Build only with ⌘B (Ctrl+B).
 - **Live app console**: after Debug, your app's `console` output, uncaught errors and failed requests stream into the console, tagged **APP**, with an All / Warnings / Errors filter. Turn **App logs** off to keep the console to CTV Bridge's own output.
 - **Remote and screenshots**: while the app console is live, press the arrows, OK and Back from the console bar (or with the keyboard once the remote has focus), and capture the app's screen. Screenshots are saved to `Pictures/CTV Bridge` and copied to the clipboard.
 - **Finds your TVs**: the add dialog lists TVs on your network, and warns when one isn't ready, e.g. Developer Mode is off.
@@ -45,7 +48,7 @@ The tools don't need to be on your PATH; you can point CTV Bridge to them.
 
 [**⬇️ Download the latest release**](https://github.com/Braggiouy/ctv-bridge/releases/latest)
 
-- **macOS** (Apple Silicon): `.dmg`
+- **macOS**: `-arm64.dmg` for Apple Silicon, `-x64.dmg` for Intel
 - **Windows**: `-setup.exe`
 - **Linux**: `.AppImage`
 
