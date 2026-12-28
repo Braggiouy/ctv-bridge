@@ -2,61 +2,49 @@
 
 ![Release](https://img.shields.io/github/v/release/Braggiouy/ctv-bridge?style=flat-square)
 ![Downloads](https://img.shields.io/github/downloads/Braggiouy/ctv-bridge/total?style=flat-square)
-![Build Status](https://img.shields.io/github/actions/workflow/status/Braggiouy/ctv-bridge/release.yml?branch=main&style=flat-square)
 ![License](https://img.shields.io/github/license/Braggiouy/ctv-bridge?style=flat-square)
-![GitHub Stars](https://img.shields.io/github/stars/Braggiouy/ctv-bridge?style=flat-square)
-![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)
 
-**Build, install and debug your web app on real Samsung Tizen, LG webOS and Android TVs in one click.**
+**Put your web app on a real Samsung, LG or Android TV in one click, and debug it there.**
 
-CTV Bridge is a free, open-source desktop app on top of the official vendor tools (`sdb`/`tizen`, `ares-*`, `adb`). It replaces the repetitive CLI commands with a single screen, and everything runs locally on your machine.
+If you build TV apps, you know the routine. `sdb connect`. `tizen package`. `tizen install`. Wrong certificate. `tizen install` again. Walk to the TV. Squint.
+
+CTV Bridge does all of that from one window, using the official tools you already have (`sdb`/`tizen`, `ares-*`, `adb`). It's free, open source, and everything stays on your machine.
 
 <p align="center">
   <img src=".github/assets/ctv-bridge-demo.gif" width="85%" alt="Debugging an app on a Samsung TV with CTV Bridge: deploy, live app console, remote control, screenshot and log filters" />
 </p>
 
-## ✨ Features
+## What it does
 
-- **One screen**: your TVs on the left, your project and actions on the right, a live console at the bottom.
-- **Run**: builds the `.wgt` / `.ipk`, installs it (replacing the old version) and launches it.
-- **Debug**: the same, then opens DevTools for your app in its own window. On Android this works for apps with a debuggable WebView.
-- **Auto-redeploy and live reload**: turn on **Auto-redeploy** and every save redeploys the app. After Debug, the TV's app reloads in place with your changes where the TV allows it, without reinstalling.
-- **Several TVs at once**: ⌘-click (Ctrl+click) more TVs and **Run** installs and launches on each, with a result per TV.
-- **App controls**: restart, stop or uninstall the installed app without redeploying.
-- **Keyboard shortcuts**: Run with ⌘↩ (Ctrl+Enter), Debug with ⇧⌘↩ (Ctrl+Shift+Enter), Build only with ⌘B (Ctrl+B).
-- **Live app console**: after Debug, your app's `console` output, uncaught errors and failed requests stream into the console, tagged **APP**, with an All / Warnings / Errors filter. Turn **App logs** off to keep the console to CTV Bridge's own output.
-- **Remote and screenshots**: while the app console is live, press the arrows, OK and Back from the console bar (or with the keyboard once the remote has focus), and capture the app's screen. Screenshots are saved to `Pictures/CTV Bridge` and copied to the clipboard.
-- **Finds your TVs**: the add dialog lists TVs on your network, and warns when one isn't ready, e.g. Developer Mode is off.
-- **Remembers everything**: TVs, recent projects and signing profiles, per platform.
-- **Connection status at a glance**: select a TV and its dot turns green or red, with the reason.
-- **webOS SSH keys** set up automatically from the Developer Mode passphrase.
-- **Tizen certificates**: sign in with Samsung and create a signing profile from inside the app, with your TVs' DUIDs pre-filled.
-- **Automatic updates** on macOS, Windows and Linux.
+- **Run** builds your app, installs it on the TV and opens it.
+- **Debug** does the same, then opens DevTools for your app in its own window. On Android, your app needs a debuggable WebView.
+- **Your app's console, on your desk.** `console.log`, errors and failed requests from the TV show up live, with filters.
+- **A remote on your screen.** Arrows, OK and Back from your keyboard, plus screenshots. No more digging for the real one under the sofa.
+- **Auto-redeploy.** Save a file and it's on the TV a few seconds later. After Debug, the app reloads in place when the TV allows it.
+- **Several TVs at once.** ⌘-click (Ctrl-click) more TVs and Run installs on all of them.
+- **Finds your TVs** on the network, and tells you why one isn't ready. (It's usually Developer Mode being off.)
+- **Handles the boring parts.** Samsung certificates, LG SSH keys, remembering your TVs and projects, and updating itself.
 
-## 🚀 Quick start
+Also: restart, stop or uninstall the app without a redeploy, and shortcuts for the impatient: ⌘↩ Run, ⇧⌘↩ Debug, ⌘B Build (Ctrl on Windows and Linux).
 
-### 1. Install your TV's SDK
+## Get started
 
-| Platform          | SDK                                                                                 | Enable on the TV                                                      |
+**1. Install your TV's tools and turn on developer mode.**
+
+| TV                | Tools                                                                               | On the TV                                                             |
 | ----------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Samsung           | [Tizen Studio](https://developer.tizen.org/development/tizen-studio/download)       | Apps → press `1 2 3 4 5` → Developer Mode on, with your computer's IP |
 | LG                | [webOS TV CLI](https://webostv.developer.lge.com/develop/tools/cli-installation)    | Install the **Developer Mode** app, turn on Dev Mode and Key Server   |
 | Android / Fire TV | [Platform Tools (adb)](https://developer.android.com/tools/releases/platform-tools) | Developer options → USB / Network debugging                           |
 
-The tools don't need to be on your PATH; you can point CTV Bridge to them.
+They don't have to be on your PATH. You can point CTV Bridge at them.
 
-### 2. Install CTV Bridge
-
-[**⬇️ Download the latest release**](https://github.com/Braggiouy/ctv-bridge/releases/latest)
-
-- **macOS**: `-arm64.dmg` for Apple Silicon, `-x64.dmg` for Intel
-- **Windows**: `-setup.exe`
-- **Linux**: `.AppImage`
+**2. [Download CTV Bridge](https://github.com/Braggiouy/ctv-bridge/releases/latest).** On a Mac, take `-arm64.dmg` for Apple Silicon or `-x64.dmg` for Intel. On Windows, the `-setup.exe`. On Linux, the `.AppImage`.
 
 <details>
-<summary>🍎 macOS says the app "is damaged and can't be opened"</summary>
+<summary>macOS says the app "is damaged and can't be opened"</summary>
 
-The app isn't notarized by Apple (that requires a paid developer account). Move it to Applications, then run:
+It isn't damaged, just not notarized by Apple (that needs a paid account). Move it to Applications, then run:
 
 ```bash
 xattr -cr /Applications/CTV\ Bridge.app
@@ -65,14 +53,14 @@ xattr -cr /Applications/CTV\ Bridge.app
 </details>
 
 <details>
-<summary>🪟 Windows shows "Windows protected your PC"</summary>
+<summary>Windows says "Windows protected your PC"</summary>
 
-This is SmartScreen's normal warning for unsigned open-source apps. Click **More info** → **Run anyway**.
+That's SmartScreen being cautious about an unsigned open-source app. Click **More info**, then **Run anyway**.
 
 </details>
 
 <details>
-<summary>🐧 Linux: make the AppImage executable</summary>
+<summary>Linux won't start the AppImage</summary>
 
 ```bash
 chmod +x ctv-bridge-*.AppImage
@@ -81,41 +69,32 @@ chmod +x ctv-bridge-*.AppImage
 
 </details>
 
-### 3. Deploy your first app
+**3. Deploy something.**
 
-1. **Pick your platform** at the top and click **Check tools**.
-2. **Add your TV** with the **+** button: pick it from the TVs found on your network, or enter it yourself:
-   - _Samsung / Android_: the TV's IP address.
-   - _LG_: a name, the IP, port `9922`, user `prisoner` and the passphrase shown in the Developer Mode app.
-3. **Select the TV**. A green dot means it's reachable.
-4. **Choose your project**: the folder with `config.xml` (Tizen) or `appinfo.json` (webOS), or a built `.apk` (Android). Samsung TVs also need a signing profile: create one with **New certificate**.
-5. Click **Run** or **Debug**.
+1. Pick your platform at the top and click **Check tools**.
+2. Add your TV with **+**. Pick it from the TVs found on your network, or type its IP. For LG, also use port `9922`, user `prisoner` and the passphrase the Developer Mode app shows.
+3. Select the TV. Green dot: you're good.
+4. Choose your project: the folder with `config.xml` (Samsung) or `appinfo.json` (LG), or an `.apk` (Android). Samsung also wants a signing profile: make one with **New certificate**.
+5. Hit **Run**.
 
 <p align="center">
   <img src=".github/assets/screenshot-setup.png" width="45%" alt="One-time setup" />
   <img src=".github/assets/screenshot-add-tv.png" width="45%" alt="Adding a TV" />
 </p>
 
-Change SDK paths any time from the ⚙️ button in the header.
+CTV Bridge keeps itself up to date. When a new version is out you'll see a small notice: click it, restart, done.
 
-## 🔄 Updates
+## When something goes wrong
 
-CTV Bridge checks for new versions on startup and every few hours, and lets you know with a small notice.
-
-- **Windows / Linux**: the update downloads in the background. Click **Restart**, or it installs the next time you quit.
-- **macOS**: click **Update**, then **Restart**. If the app can't replace itself (for example when it runs from the DMG), the installer opens instead.
-
-## 🔍 Troubleshooting
-
-The selected TV shows its error next to its name, and the console at the bottom has the full SDK output.
+The TV shows what's wrong next to its name, and the console at the bottom has the full output from the tools.
 
 <details>
 <summary><b>"Some tools could not be found"</b></summary>
 
-Open setup (⚙️), enter the full path to each tool and click **Check tools**. For example:
+Open setup (⚙️ in the header), enter the full path to each tool and click **Check tools**. For example:
 
-- Tizen: `~/tizen-studio/tools/sdb` and `~/tizen-studio/tools/ide/bin/tizen`
-- webOS: `~/webOS_TV_SDK/CLI/bin/ares`
+- Samsung: `~/tizen-studio/tools/sdb` and `~/tizen-studio/tools/ide/bin/tizen`
+- LG: `~/webOS_TV_SDK/CLI/bin/ares`
 - Android: `~/Library/Android/sdk/platform-tools/adb`
 
 </details>
@@ -123,70 +102,52 @@ Open setup (⚙️), enter the full path to each tool and click **Check tools**.
 <details>
 <summary><b>The TV doesn't connect</b></summary>
 
-- **macOS, `EHOSTUNREACH`**: allow CTV Bridge in System Settings → Privacy & Security → Local Network.
-- **Samsung**: Developer Mode must be on and set to this computer's IP; TV and computer on the same network. Try `sdb connect <TV_IP>`.
-- **LG**: keep the Developer Mode app open with Dev Mode and Key Server on; check the passphrase (✏️ next to the TV) and that port 9922 isn't blocked. Try `ares-device -i -d <TV_NAME>`.
-- **Android**: enable USB/Network debugging and accept the prompt on the TV. Try `adb connect <TV_IP>`.
+- **Mac, `EHOSTUNREACH`**: allow CTV Bridge in System Settings → Privacy & Security → Local Network.
+- **Samsung**: Developer Mode must be on and set to this computer's IP, with both on the same network.
+- **LG**: keep the Developer Mode app open with Dev Mode and Key Server on, and check the passphrase (✏️ next to the TV).
+- **Android**: turn on USB or network debugging, and accept the prompt on the TV.
 
 </details>
 
 <details>
 <summary><b>Build or install fails</b></summary>
 
-- The project folder must contain `config.xml` (Tizen) or `appinfo.json` (webOS).
-- Samsung apps must be signed with a profile whose certificate includes the TV's DUID.
-- Author certificate mismatch (`install failed[118, -11]`) is handled automatically: CTV Bridge uninstalls the old app and retries.
-- Check the TV has enough free storage.
+- The project folder needs `config.xml` (Samsung) or `appinfo.json` (LG).
+- Samsung apps must be signed with a certificate that includes the TV's DUID.
+- Author certificate mismatch (`install failed[118, -11]`) fixes itself: CTV Bridge removes the old app and tries again.
+- TVs run out of storage more often than you'd think.
 
 </details>
 
 <details>
-<summary><b>macOS: "CTV Bridge needs to be updated" / won't open in a future macOS</b></summary>
+<summary><b>Mac: "CTV Bridge needs to be updated"</b></summary>
 
-This comes from Samsung's `sdb`, which is still Intel-only and runs through Rosetta; macOS attributes it to CTV Bridge because the app starts it. CTV Bridge itself is native Apple Silicon. The warning goes away once Samsung ships a native `sdb` (update Tizen Studio from its Package Manager).
+That's Samsung's `sdb`, which is still Intel-only and runs through Rosetta. macOS blames CTV Bridge because the app starts it. It goes away once Samsung ships a native `sdb`.
 
 </details>
 
-## ❓ FAQ
+## FAQ
 
-**Which TVs are supported?**
-Any Samsung Tizen TV, LG webOS TV or Android TV device (including Google TV and Fire TV) with developer/debug mode enabled.
+**Which TVs?** Any Samsung Tizen, LG webOS or Android TV (Google TV and Fire TV included) with developer mode on.
 
-**Can I deploy to several TVs at once?**
-Yes, to several TVs of the same platform: ⌘-click (Ctrl+click on Windows and Linux) the other TVs, or use the list button next to each. **Run**, **Restart**, **Stop** and **Uninstall** then act on each selected TV in turn, with a result per TV. **Debug** works on one TV at a time.
+**Is it free?** Yes, and it'll stay that way (MIT).
 
-**Is it free?**
-Yes, completely free and open source (MIT). Publishing to the Samsung/LG stores may need their developer accounts.
+**Where does my data go?** Nowhere. It all stays on your machine, and LG passphrases and keys are kept by the webOS CLI itself.
 
-**Is my data safe?**
-Everything stays on your machine. webOS passphrases and SSH keys are kept by the webOS CLI itself, exactly as when you use it from a terminal.
+**Can I publish to the stores with it?** No, it's for building and testing. Publish through Samsung Seller Office or LG Seller Lounge.
 
-**Can I use it for production releases?**
-It's built for development and testing. Publish through Samsung Seller Office or LG Seller Lounge.
+## Contributing
 
-## 👨‍💻 Development
-
-[Bun](https://bun.sh) is used for development, CI and releases.
+You'll need [Bun](https://bun.sh).
 
 ```bash
-bun install      # install dependencies
-bun run dev      # run the app in development mode
+bun install
+bun run dev      # run the app
 bun run build    # build installers for your OS
-bun run demo:record  # re-record the README demo GIF (needs ffmpeg; uses made-up data)
-bun run demo:screenshots  # re-render the README screenshots (made-up data)
 ```
 
-Contributions are welcome. See the [Contributing Guide](CONTRIBUTING.md) and use [Conventional Commits](https://www.conventionalcommits.org/).
+`bun run demo:record` and `bun run demo:screenshots` redo the GIF and screenshots above, with made-up data. More in the [Contributing Guide](CONTRIBUTING.md).
 
-## ⭐ Support the project
+Found a bug or have an idea? [Open an issue](https://github.com/Braggiouy/ctv-bridge/issues) or [start a discussion](https://github.com/Braggiouy/ctv-bridge/discussions). If it saves you a few walks to the TV, a ⭐ helps others find it, and [a coffee](https://ko-fi.com/braggio) is always welcome.
 
-- **⭐ Star the repository** so other developers find it
-- **🐛 [Report bugs or suggest features](https://github.com/Braggiouy/ctv-bridge/issues)**
-- **💬 [Join the discussions](https://github.com/Braggiouy/ctv-bridge/discussions)**
-- **☕ [Buy me a coffee](https://ko-fi.com/braggio)** if it saves you time
-
-See also the [Security Policy](SECURITY.md) and [Code of Conduct](CODE_OF_CONDUCT.md).
-
-## 📄 License
-
-[MIT](LICENSE). CTV Bridge will always be free and open source.
+[MIT](LICENSE) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md)
