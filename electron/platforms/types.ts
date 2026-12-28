@@ -21,7 +21,12 @@ export interface PlatformAdapter {
   updateDevice(previous: Device, next: Device): Promise<void>;
   removeDevice(device: Device): Promise<void>;
   testConnection(device: Device): Promise<{ message: string; duid?: string }>;
-  build(projectPath: string, profileName?: string): Promise<string>;
+  /** `devServerUrl`: package a small app that opens that URL, instead of the project. */
+  build(
+    projectPath: string,
+    profileName?: string,
+    devServerUrl?: string
+  ): Promise<string>;
   deploy(
     device: Device,
     target: DeployTarget,

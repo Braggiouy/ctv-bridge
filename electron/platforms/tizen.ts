@@ -27,6 +27,12 @@ import {
 } from "./common";
 import { createBridge } from "./bridge";
 import {
+  assertDevServerUrl,
+  tizenWrapperAssets,
+  tizenWrapperConfig,
+  writeWrapper,
+} from "./dev-server";
+import {
   findDebugPort,
   findProfilesXmlPath,
   parseDuid,
@@ -178,25 +184,41 @@ async function startDebugSession(
 export const tizenAdapter: PlatformAdapter = {
   ...devices,
 
-  async build(projectPath, profileName) {
+  async build(projectPath, profileName, devServerUrl) {
     await readAppId(projectPath);
+    if (devServerUrl) assertDevServerUrl(devServerUrl);
 
     const tempDir = await fs.mkdtemp(
       path.join(os.tmpdir(), BUILD_CONSTANTS.TEMP_DIR_PREFIX)
     );
     try {
-      // Package from a clean copy so stale signatures and packages aren't bundled.
-      await fs.cp(projectPath, tempDir, {
-        recursive: true,
-        filter: (source) => {
-          const relative = path.relative(projectPath, source);
-          if (!relative || relative.includes(path.sep)) return true;
-          return !BUILD_CONSTANTS.EXCLUDE_PATTERNS.some(
-            (pattern) =>
-              relative.startsWith(pattern) || relative.endsWith(pattern)
-          );
-        },
-      });
+      if (devServerUrl) {
+        const config = await fs.readFile(
+          path.join(projectPath, TIZEN_CONSTANTS.CONFIG_FILE),
+          "utf-8"
+        );
+        await writeWrapper(
+          projectPath,
+          tempDir,
+          TIZEN_CONSTANTS.CONFIG_FILE,
+          tizenWrapperConfig(config),
+          tizenWrapperAssets(config),
+          devServerUrl
+        );
+      } else {
+        // Package from a clean copy so stale signatures and packages aren't bundled.
+        await fs.cp(projectPath, tempDir, {
+          recursive: true,
+          filter: (source) => {
+            const relative = path.relative(projectPath, source);
+            if (!relative || relative.includes(path.sep)) return true;
+            return !BUILD_CONSTANTS.EXCLUDE_PATTERNS.some(
+              (pattern) =>
+                relative.startsWith(pattern) || relative.endsWith(pattern)
+            );
+          },
+        });
+      }
 
       const args = ["package", "-t", "wgt"];
       if (profileName) args.push("-s", profileName);

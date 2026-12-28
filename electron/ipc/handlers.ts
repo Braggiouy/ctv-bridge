@@ -94,12 +94,15 @@ export function registerIpcHandlers() {
     };
   });
 
-  handle("package:build", async (_e, platform, projectPath, profileName) => {
-    const packagePath = await runCancellable(() =>
-      adapterFor(platform).build(projectPath, profileName)
-    );
-    return { packagePath };
-  });
+  handle(
+    "package:build",
+    async (_e, platform, projectPath, profileName, devServerUrl) => {
+      const packagePath = await runCancellable(() =>
+        adapterFor(platform).build(projectPath, profileName, devServerUrl)
+      );
+      return { packagePath };
+    }
+  );
   handle("package:deploy", async (event, platform, device, target, mode) => {
     stopAppConsole();
     endDebugSession();

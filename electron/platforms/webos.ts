@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import type { Device } from "../../shared/ipc";
 import { store } from "../store";
@@ -12,7 +13,11 @@ import {
   killTree,
   waitForOutput,
 } from "../utils/cli";
-import { DEPLOY_CONSTANTS, WEBOS_CONSTANTS } from "../utils/constants";
+import {
+  BUILD_CONSTANTS,
+  DEPLOY_CONSTANTS,
+  WEBOS_CONSTANTS,
+} from "../utils/constants";
 import {
   findNewestFile,
   addDebugProcess,
@@ -22,6 +27,12 @@ import {
   assertReachable,
 } from "./common";
 import { findInspectorUrl, isInspectLogLine } from "./parsers";
+import {
+  assertDevServerUrl,
+  webosWrapperAppInfo,
+  webosWrapperAssets,
+  writeWrapper,
+} from "./dev-server";
 import { discoverInspector } from "./inspector";
 import type { DeployOutcome, LogFn, PlatformAdapter } from "./types";
 
@@ -132,6 +143,28 @@ const readDeviceInfo = (deviceName: string) =>
         ? runAres("device-info", ["--device", deviceName])
         : Promise.reject(error)
   );
+
+/** Packages `appDir` with ares-package and moves the .ipk into `destination`. */
+async function packageApp(appDir: string, destination: string) {
+  const outputDir = path.dirname(appDir);
+  try {
+    await runCli(ares("package"), [path.basename(appDir)], { cwd: outputDir });
+  } catch (error) {
+    throw new Error(describeCliError(error));
+  }
+
+  const built = await findNewestFile(
+    outputDir,
+    WEBOS_CONSTANTS.PACKAGE_EXTENSION
+  );
+  if (!built) throw new Error("ares-package did not produce an .ipk file.");
+
+  const packagePath = path.join(destination, path.basename(built));
+  // Copied, since the temp folder may be on another disk than the project.
+  await fs.copyFile(built, packagePath);
+  await fs.rm(built, { force: true });
+  return packagePath;
+}
 
 async function readAppId(projectPath: string): Promise<string> {
   const appInfoPath = path.join(projectPath, WEBOS_CONSTANTS.CONFIG_FILE);
@@ -275,26 +308,34 @@ export const webosAdapter: PlatformAdapter = {
     }
   },
 
-  async build(projectPath) {
+  async build(projectPath, _profileName, devServerUrl) {
     await readAppId(projectPath);
-    const outputDir = path.dirname(projectPath);
-    try {
-      await runCli(ares("package"), [path.basename(projectPath)], {
-        cwd: outputDir,
-      });
-    } catch (error) {
-      throw new Error(describeCliError(error));
-    }
+    if (!devServerUrl) return packageApp(projectPath, projectPath);
 
-    const built = await findNewestFile(
-      outputDir,
-      WEBOS_CONSTANTS.PACKAGE_EXTENSION
+    assertDevServerUrl(devServerUrl);
+    const tempDir = await fs.mkdtemp(
+      path.join(os.tmpdir(), BUILD_CONSTANTS.TEMP_DIR_PREFIX)
     );
-    if (!built) throw new Error("ares-package did not produce an .ipk file.");
-
-    const packagePath = path.join(projectPath, path.basename(built));
-    await fs.rename(built, packagePath);
-    return packagePath;
+    try {
+      // Same folder name, so ares-package names the package as for the project.
+      const wrapperDir = path.join(tempDir, path.basename(projectPath));
+      await fs.mkdir(wrapperDir);
+      const appInfo = await fs.readFile(
+        path.join(projectPath, WEBOS_CONSTANTS.CONFIG_FILE),
+        "utf-8"
+      );
+      await writeWrapper(
+        projectPath,
+        wrapperDir,
+        WEBOS_CONSTANTS.CONFIG_FILE,
+        webosWrapperAppInfo(appInfo),
+        webosWrapperAssets(appInfo),
+        devServerUrl
+      );
+      return await packageApp(wrapperDir, projectPath);
+    } finally {
+      await fs.rm(tempDir, { recursive: true, force: true });
+    }
   },
 
   async deploy(device, target, mode, log) {
