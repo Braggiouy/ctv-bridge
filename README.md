@@ -22,6 +22,7 @@ CTV Bridge does all of that from one window, using the official tools you alread
 - **A remote on your screen.** Arrows, OK and Back from your keyboard, plus screenshots. No more digging for the real one under the sofa.
 - **Auto-redeploy.** Save a file and it's on the TV a few seconds later. After Debug, the app reloads in place when the TV allows it.
 - **Several TVs at once.** ⌘-click (Ctrl-click) more TVs and Run installs on all of them.
+- **What's on the TV.** The ⓘ next to a TV shows its model and software version, and the apps installed on it, each with an Uninstall button.
 - **Finds your TVs** on the network, and tells you why one isn't ready. (It's usually Developer Mode being off.)
 - **Handles the boring parts.** Samsung certificates, LG SSH keys, remembering your TVs and projects, and updating itself.
 

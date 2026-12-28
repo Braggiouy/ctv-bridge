@@ -10,6 +10,7 @@ export type {
   BuildResult,
   DeployMode,
   Device,
+  DeviceInfo,
   Platform,
   Result,
   SdkPaths,

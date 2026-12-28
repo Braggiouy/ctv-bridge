@@ -100,6 +100,13 @@ export interface SdkPaths {
   adbPath?: string;
 }
 
+export interface DeviceInfo {
+  /** e.g. { label: "Model", value: "OLED55C1" }; only what the TV reported. */
+  details: { label: string; value: string }[];
+  /** IDs of the apps installed on the TV, sorted. */
+  apps: string[];
+}
+
 export interface ToolCheck {
   key: keyof SdkPaths;
   tool: string;
@@ -145,6 +152,16 @@ export interface ElectronApi {
     test(platform: Platform, device: Device): Promise<TestConnectionResult>;
     /** Searches the local network for TVs of this platform. */
     discover(platform: Platform): Promise<Result & { tvs?: DiscoveredTv[] }>;
+    /** The TV's model and system details, and its installed apps. */
+    info(
+      platform: Platform,
+      device: Device
+    ): Promise<Result & { info?: DeviceInfo }>;
+    uninstallApp(
+      platform: Platform,
+      device: Device,
+      appId: string
+    ): Promise<Result>;
   };
   sdk: {
     getPaths(): Promise<SdkPaths>;
@@ -250,6 +267,8 @@ export interface IpcInvokeChannels {
   "devices:remove": Api["devices"]["remove"];
   "devices:test": Api["devices"]["test"];
   "devices:discover": Api["devices"]["discover"];
+  "devices:info": Api["devices"]["info"];
+  "devices:uninstall-app": Api["devices"]["uninstallApp"];
   "sdk:get-paths": Api["sdk"]["getPaths"];
   "sdk:save-paths": Api["sdk"]["savePaths"];
   "sdk:verify": Api["sdk"]["verify"];

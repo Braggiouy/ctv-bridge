@@ -3,13 +3,29 @@ import path from "node:path";
 import { store } from "../store";
 import { runCli, describeCliError } from "../utils/cli";
 import { ANDROID_CONSTANTS } from "../utils/constants";
-import { checkTool, addDebugForward, unreachableMessage } from "./common";
+import {
+  checkTool,
+  addDebugForward,
+  toDeviceInfo,
+  unreachableMessage,
+} from "./common";
 import { createBridge } from "./bridge";
 import { attachInspector } from "./inspector";
-import { findWebViewSocket, parseBadging, parsePid } from "./parsers";
+import {
+  findWebViewSocket,
+  parseAndroidPackages,
+  parseBadging,
+  parseGetprop,
+  parsePid,
+} from "./parsers";
 import type { DeployOutcome, LogFn, PlatformAdapter } from "./types";
 
 const adb = () => store.get("adbPath") || "adb";
+
+async function uninstall(serial: string, packageName: string) {
+  await runCli(adb(), ["-s", serial, "uninstall", packageName]);
+  return `Uninstalled ${packageName}`;
+}
 
 const { serialOf, connect, devices } = createBridge({
   platform: "android",
@@ -220,10 +236,7 @@ export const androidAdapter: PlatformAdapter = {
     const { packageName } = badging;
     if (!packageName) throw new Error("Could not read the APK's package name.");
 
-    if (action === "uninstall") {
-      await runCli(adb(), ["-s", serial, "uninstall", packageName]);
-      return `Uninstalled ${packageName}`;
-    }
+    if (action === "uninstall") return uninstall(serial, packageName);
     await runCli(adb(), [
       "-s",
       serial,
@@ -235,6 +248,31 @@ export const androidAdapter: PlatformAdapter = {
     if (action === "stop") return `Stopped ${packageName}`;
     await launch(serial, apkPath, () => undefined);
     return `Restarted ${packageName}`;
+  },
+
+  async deviceInfo(device) {
+    const serial = serialOf(device.ip);
+    await connect(device.ip);
+    const [props, packages] = await Promise.all([
+      runCli(adb(), ["-s", serial, "shell", "getprop"]),
+      // -3: the apps installed on top of the system image.
+      runCli(adb(), ["-s", serial, "shell", "pm", "list", "packages", "-3"]),
+    ]);
+    return toDeviceInfo(
+      parseGetprop(props.stdout),
+      {
+        Manufacturer: "ro.product.manufacturer",
+        Model: "ro.product.model",
+        "Android version": "ro.build.version.release",
+        "API level": "ro.build.version.sdk",
+      },
+      parseAndroidPackages(packages.stdout)
+    );
+  },
+
+  async uninstallApp(device, appId) {
+    await connect(device.ip);
+    return uninstall(serialOf(device.ip), appId);
   },
 
   async verifySdk() {

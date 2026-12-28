@@ -3,6 +3,7 @@ import type {
   DeployMode,
   DeployTarget,
   Device,
+  DeviceInfo,
   ToolCheck,
 } from "../../shared/ipc";
 
@@ -35,4 +36,7 @@ export interface PlatformAdapter {
     action: AppAction
   ): Promise<string>;
   verifySdk(): Promise<ToolCheck[]>;
+  deviceInfo(device: Device): Promise<DeviceInfo>;
+  /** Uninstalls any app by its ID; resolves with a message for the log. */
+  uninstallApp(device: Device, appId: string): Promise<string>;
 }

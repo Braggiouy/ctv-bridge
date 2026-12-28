@@ -81,6 +81,12 @@ export function registerIpcHandlers() {
   handle("devices:discover", async (_e, platform) => ({
     tvs: await discoverTvs(platform),
   }));
+  handle("devices:info", async (_e, platform, device) => ({
+    info: await adapterFor(platform).deviceInfo(device),
+  }));
+  handle("devices:uninstall-app", async (_e, platform, device, appId) => ({
+    message: await adapterFor(platform).uninstallApp(device, appId),
+  }));
 
   handleRaw("sdk:get-paths", () => store.getAll());
   handle("sdk:save-paths", async (_e, paths) => store.setAll(paths));

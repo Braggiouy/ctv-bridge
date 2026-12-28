@@ -1,7 +1,13 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { ChildProcess } from "node:child_process";
-import type { Device, Platform, SdkPaths, ToolCheck } from "../../shared/ipc";
+import type {
+  Device,
+  DeviceInfo,
+  Platform,
+  SdkPaths,
+  ToolCheck,
+} from "../../shared/ipc";
 import { store } from "../store";
 import { runCli, cliOutput, killTree } from "../utils/cli";
 import { localIpv4Addresses, probePort } from "./network";
@@ -129,6 +135,20 @@ export function localIpFor(
   return (
     addresses.find((address) => address.startsWith(subnet)) ?? addresses[0]
   );
+}
+
+/** The details `labels` names (label → key), in that order, skipping any the TV didn't report; apps sorted. */
+export function toDeviceInfo(
+  values: Record<string, string>,
+  labels: Record<string, string>,
+  apps: string[]
+): DeviceInfo {
+  return {
+    details: Object.entries(labels).flatMap(([label, key]) =>
+      values[key] ? [{ label, value: values[key] }] : []
+    ),
+    apps: [...new Set(apps)].sort(),
+  };
 }
 
 export function unreachableMessage(): string {
